@@ -64,13 +64,13 @@
                     <strong id="total-students-stat">18</strong><span>Total Students</span>
                 </div>
                 <div class="stat-block-heavy" style="background: var(--yellow);">
-                    <strong id="top-rank-stat">9.286</strong><span>Top Sgpa First Semester</span>
+                    <strong id="top-rank-stat-sem1">9.286</strong><span>Top Sgpa First Semester</span>
                 </div>
                 <div class="stat-block-heavy" style="background: var(--yellow);">
-                    <strong id="top-rank-stat">8.524</strong><span>Top Sgpa Second Semester</span>
+                    <strong id="top-rank-stat-sem2">8.524</strong><span>Top Sgpa Second Semester</span>
                 </div>
                 <div class="stat-block-heavy" style="background: var(--green); color: var(--paper);">
-                    <strong id="batch-avg-stat" style="color: var(--paper);">-</strong><span style="color: var(--paper);">Batch Average</span>
+                    <strong id="batch-avg-stat" style="color: var(--paper);">-</strong><span id="batch-avg-label" style="color: var(--paper);">Average of reported SGPA</span>
                 </div>
             </div>
         </section>
@@ -134,7 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
         { rank:15, name:'Muhammed BazilSha T', reg:'GVAZSCS014', sgpa:0.000 },
         { rank:16, name:'Muhammed Razique PK', reg:'GVAZSCS015', sgpa:0.000 },
         { rank:17, name:'Muhammed Sinan NK',   reg:'GVAZSCS016', sgpa:0.000 },
-        { rank:28, name:'Shamnad PK',          reg:'GVAZSCS019', sgpa:0.000 }
+        { rank:18, name:'Shamnad PK',          reg:'GVAZSCS019', sgpa:0.000 }
     ];
 
     let currentData = [...studentData];
@@ -143,39 +143,78 @@ document.addEventListener("DOMContentLoaded", () => {
     const sortSelect = document.getElementById('sortSelect');
 
     function renderTable(data) {
-        tbody.innerHTML = "";
+        tbody.replaceChildren();
         if (data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 2rem;">No students found matching your search.</td></tr>';
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 4;
+            cell.style.textAlign = 'center';
+            cell.style.padding = '2rem';
+            cell.textContent = 'No students found matching your search.';
+            row.appendChild(cell);
+            tbody.appendChild(row);
             return;
         }
-        
+
         data.forEach((student) => {
-            let rankBg = student.rank === 1 ? "var(--red)" : (student.rank === 2 ? "var(--ink)" : (student.rank === 3 ? "var(--muted)" : "var(--ink)"));
-            const percentage = Math.min((student.sgpa / 10) * 100, 100);
-            
-            tbody.innerHTML += `
-            <tr>
-                <td data-label="Rank"><span class="rank-badge" style="padding:6px 12px; font-weight:bold; background:${rankBg};">#${student.rank}</span></td>
-                <td data-label="Name">${student.name}</td>
-                <td data-label="Reg No">${student.reg}</td>
-                <td data-label="SGPA Progress">
-                    <div class="sgpa-cell">
-                        <span class="sgpa-value">${student.sgpa.toFixed(3)}</span>
-                        <div class="sgpa-bar-wrap"><div class="sgpa-bar-fill" style="width: ${percentage}%;"></div></div>
-                    </div>
-                </td>
-            </tr>
-            `;
+            const row = document.createElement('tr');
+            const rankCell = document.createElement('td');
+            const rankBadge = document.createElement('span');
+            const nameCell = document.createElement('td');
+            const regCell = document.createElement('td');
+            const sgpaCell = document.createElement('td');
+            const progress = document.createElement('div');
+            const progressWrap = document.createElement('div');
+            const progressFill = document.createElement('div');
+            const sgpaValue = document.createElement('span');
+
+            rankCell.dataset.label = 'Rank';
+            rankBadge.className = 'rank-badge';
+            rankBadge.style.cssText = 'padding:6px 12px; font-weight:bold;';
+            rankBadge.style.background = student.rank === 1 ? 'var(--red)' :
+                (student.rank === 2 ? 'var(--ink)' :
+                (student.rank === 3 ? 'var(--muted)' : 'var(--ink)'));
+            rankBadge.textContent = '#' + student.rank;
+            rankCell.appendChild(rankBadge);
+
+            nameCell.dataset.label = 'Name';
+            nameCell.textContent = student.name;
+            regCell.dataset.label = 'Reg No';
+            regCell.textContent = student.reg;
+
+            sgpaCell.dataset.label = 'SGPA Progress';
+            progress.className = 'sgpa-cell';
+            sgpaValue.className = 'sgpa-value';
+            sgpaValue.textContent = Number(student.sgpa).toFixed(3);
+            const percentage = Math.max(0, Math.min((Number(student.sgpa) / 10) * 100, 100));
+            progressWrap.className = 'sgpa-bar-wrap';
+            progressFill.className = 'sgpa-bar-fill';
+            progressFill.style.width = percentage + '%';
+            progressWrap.appendChild(progressFill);
+            progress.append(sgpaValue, progressWrap);
+            sgpaCell.appendChild(progress);
+
+            row.append(rankCell, nameCell, regCell, sgpaCell);
+            tbody.appendChild(row);
         });
     }
 
     function updateStats() {
-        //document.getElementById('total-students-stat').innerText = studentData.length;
-        //document.getElementById('top-rank-stat').innerText = studentData[0].sgpa.toFixed(3);
-        
-        const totalSgpa = studentData.reduce((sum, s) => sum + s.sgpa, 0);
-        const avg = studentData.length > 0 ? (totalSgpa / studentData.length).toFixed(3) : "0.000";
-        document.getElementById('batch-avg-stat').innerText = avg;
+        const totalStudents = document.getElementById('total-students-stat');
+        const topSecondSemester = document.getElementById('top-rank-stat-sem2');
+        const averageStat = document.getElementById('batch-avg-stat');
+        const averageLabel = document.getElementById('batch-avg-label');
+        const reportedResults = studentData.filter((student) => Number(student.sgpa) > 0);
+        const topSgpa = studentData.reduce((highest, student) =>
+            Math.max(highest, Number(student.sgpa) || 0), 0);
+        const average = reportedResults.length
+            ? reportedResults.reduce((sum, student) => sum + Number(student.sgpa), 0) / reportedResults.length
+            : 0;
+
+        if (totalStudents) totalStudents.textContent = String(studentData.length);
+        if (topSecondSemester) topSecondSemester.textContent = topSgpa.toFixed(3);
+        if (averageStat) averageStat.textContent = average.toFixed(3);
+        if (averageLabel) averageLabel.textContent = 'Average of ' + reportedResults.length + ' reported SGPA results';
     }
 
     function handleFilterAndSort() {
