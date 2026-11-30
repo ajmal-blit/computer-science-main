@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://computer-science-main.vercel.app/sitemap.xml
