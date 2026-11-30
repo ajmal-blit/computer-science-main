@@ -9,6 +9,10 @@
     <meta name="description" content="Computer Science Department Grace Valley College of Arts & Science, Maravattam.">
     <meta name="robots" content="index, follow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#ef4444" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+    <link rel="apple-touch-icon" href="assets/icon-192.png" />
     <link
         href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&display=swap"
         rel="stylesheet" />
@@ -32,11 +36,17 @@
             <button class="department-trigger" type="button">Department</button>
             <a href="resources.html">Resources</a>
             <a href="events.html">Events</a>
-            <a href="insights.html">Insights</a>
-            <a href="dashboard.html">Dashboard</a>
-            <a href="forum.html">Forum</a>
-            <a href="hope.html">Memories</a>
-            <a href="https://time-table-cs.vercel.app/">Schedules</a>
+            <div class="nav-dropdown">
+                <button type="button" class="nav-dropdown-trigger">Portals</button>
+                <div class="nav-dropdown-menu">
+                    <a href="insights.html">📊 Insights</a>
+                    <a href="dashboard.html">👤 Dashboard</a>
+                    <a href="forum.html">💬 Forum</a>
+                    <a href="hope.html">🎞️ Memories</a>
+                </div>
+            </div>
+            <a href="download.html">App 📲</a>
+            <a href="https://time-table-cs.vercel.app/" target="_blank" rel="noopener">Schedules</a>
         </nav>
         <div class="nav-actions"><button class="login-pill logout-btn">Login</button><button aria-label="Open menu"
                 class="menu-toggle" type="button"><span></span><span></span><span></span></button></div>
@@ -64,6 +74,7 @@
                     href="#students-section"><b>Students</b><span>Class register</span></a><a
                     href="events.html"><b>Events</b><span>Event slides</span></a><a
                     href="resources.html"><b>Resources</b><span>Notes, syllabus, labs</span></a><a
+                    href="download.html"><b>Download App</b><span>PWA &amp; APK</span></a><a
                     href="forum.html"><b>Forum</b><span>Queries and answers</span></a>
             </section>
         </div>
@@ -115,17 +126,17 @@
             </div>
             <div class="barrel-window">
                 <div class="barrel-cylinder">
-                    <a class="barrel-card" href="events.html"><small>13 OCT 2025 · COMPUTER LAB</small>
+                    <a class="barrel-card" href="events.html#web-forge"><small>13 OCT 2025 · COMPUTER LAB</small>
                         <h3>WEB FORGE</h3>
                         <p>2-hour HTML &amp; CSS development program.</p>
                     </a>
-                    <a class="barrel-card" href="events.html"><small>31 MAR 2026 · SMART ROOM</small>
+                    <a class="barrel-card" href="events.html#website-launch"><small>31 MAR 2026 · SMART ROOM</small>
                         <h3>WEBSITE LAUNCH</h3>
                         <p>Department website launch and portal reveal.</p>
                     </a>
-                    <a class="barrel-card" href="events.html"><small>06 OCT 2026 · COMPUTER LAB</small>
+                    <a class="barrel-card" href="events.html#buildify"><small>06 OCT 2026 · SMART ROOM</small>
                         <h3>BUILDIFY</h3>
-                        <p>2 Hour PPT Using Ai Workshop Program</p>
+                        <p>2 Hour PPT Using AI Workshop Program</p>
                     </a>
                     <a class="barrel-card" href="#faculties-section"><small>GUIDED BY FACULTY</small>
                         <h3>SPECIAL THANKS</h3>
@@ -324,6 +335,7 @@
     </footer>
     <script src="cjp-exact.js"></script>
     <script src="final-polish.js"></script>
+    <script src="pwa-client.js"></script>
 </body>
 
 </html>

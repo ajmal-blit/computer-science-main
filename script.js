@@ -5,7 +5,7 @@ function setupDepartmentDrawer(){let drawer=document.querySelector('.department-
 function setupAuth(){const session=window.CSAuth&&typeof CSAuth.getSession==='function'?CSAuth.getSession():null;let logged=!!session,user=session&&session.name;try{if(!logged)logged=localStorage.getItem('isLoggedIn')==='true';if(!user)user=localStorage.getItem('loggedUserName');}catch(e){}document.querySelectorAll('.logout-btn,.login-pill,.btn-nav').forEach(b=>{b.textContent=logged?'Log Out':'Login';b.onclick=()=>{if(logged){if(window.CSAuth&&typeof CSAuth.logout==='function'){CSAuth.logout(true);return;}try{localStorage.removeItem('isLoggedIn');localStorage.removeItem('loggedUserName');localStorage.removeItem('loggedUserReg');localStorage.removeItem('cs_session_expires');}catch(e){}location.href='login.html'}else location.href='login.html'}});const w=document.getElementById('welcomeMessage');if(w)w.textContent=logged&&user?'Welcome Back, '+user+'!':'Welcome to CS Department'}
 function setupPopup(){document.querySelectorAll('.student-card').forEach(card=>{if(card.dataset.ready)return;card.dataset.ready='1';card.onclick=()=>{const p=document.getElementById('popup')||document.querySelector('.popup-modal,.popup');if(!p)return;const n=card.querySelector('h3')?.textContent||'';const r=card.querySelector('p')?.textContent||'';const ne=document.getElementById('popup-name');const re=document.getElementById('popup-reg');if(ne)ne.textContent=n;if(re)re.textContent=r;p.style.display='flex'}});document.querySelectorAll('.close-btn').forEach(b=>b.onclick=()=>{const p=document.getElementById('popup')||document.querySelector('.popup-modal,.popup');if(p)p.style.display='none'});const p=document.getElementById('popup')||document.querySelector('.popup-modal,.popup');if(p&&!p.dataset.ready){p.dataset.ready='1';p.addEventListener('click',e=>{if(e.target===p)p.style.display='none'})}}
 function setupRail(){if(!document.querySelector('.floating-sections')){document.body.insertAdjacentHTML('beforeend','<nav class="floating-sections"><a href="index.html#about-section">About</a><a href="index.html#faculties-section">Teachers</a><a href="index.html#students-section">Students</a><a href="events.html">Events</a></nav>')}const rail=document.querySelector('.floating-sections');const run=()=>rail.classList.toggle('visible',scrollY>360);addEventListener('scroll',run,{passive:true});run()}
-function injectEventBarrel(){const container=document.querySelector('.event-container');if(!container||document.querySelector('.barrel-section,.event-slide-section'))return;const html='<section class="event-slide-section barrel-section no-3d-events"><div class="event-slide-copy"><p class="eyebrow green">Live Events</p><h2>Event Slide Rail.</h2><p>A clean sideways sliding showcase that works smoothly on mobile and desktop.</p></div><div class="event-rail" aria-label="Department event slider"><a class="event-slide-card barrel-card" href="#web-forge"><small>13 OCT 2025 · COMPUTER LAB</small><h3>WEB FORGE</h3><p>2-hour HTML & CSS development program.</p></a><a class="event-slide-card barrel-card" href="#website-launch"><small>31 MAR 2026 · SMART ROOM</small><h3>WEBSITE LAUNCH</h3><p>Department website launch and portal reveal.</p></a>><a class="event-slide-card barrel-card" href="#website-launch"><small>06 OCT 2026 · SMART ROOM</small><h3>BUILDIFY</h3><p>A 2 Hour PPT Making Workshop.</p></a<a class="event-slide-card barrel-card" href="#coordinators"><small>COORDINATORS</small><h3>STUDENT TEAM</h3><p>Ajmal NT, Muhammed Aflah A, Shelshal Jubin KC, Muhammed Shaheer.</p></a><a class="event-slide-card barrel-card" href="#thanks"><small>SPECIAL THANKS</small><h3>FACULTY</h3><p>Principal, Seetha Miss, Rekha Miss, and faculty support.</p></a></div></section>';const cover=container.querySelector('.page-cover');if(cover)cover.insertAdjacentHTML('afterend',html);else container.insertAdjacentHTML('afterbegin',html)}
+function injectEventBarrel(){const container=document.querySelector('.event-container');if(!container||document.querySelector('.barrel-section,.event-slide-section'))return;const html='<section class="event-slide-section barrel-section no-3d-events"><div class="event-slide-copy"><p class="eyebrow green">Live Events</p><h2>Event Slide Rail.</h2><p>A clean sideways sliding showcase that works smoothly on mobile and desktop.</p></div><div class="event-rail" aria-label="Department event slider"><a class="event-slide-card barrel-card" href="#web-forge"><small>13 OCT 2025 · COMPUTER LAB</small><h3>WEB FORGE</h3><p>2-hour HTML & CSS development program.</p></a><a class="event-slide-card barrel-card" href="#website-launch"><small>31 MAR 2026 · SMART ROOM</small><h3>WEBSITE LAUNCH</h3><p>Department website launch and portal reveal.</p></a><a class="event-slide-card barrel-card" href="#buildify"><small>06 OCT 2026 · SMART ROOM</small><h3>BUILDIFY</h3><p>2-hour PPT & Presentation Design Workshop using AI.</p></a><a class="event-slide-card barrel-card" href="#coordinators"><small>COORDINATORS</small><h3>STUDENT TEAM</h3><p>Ajmal NT, Muhammed Aflah A, Shelshal Jubin KC, Muhammed Shaheer.</p></a><a class="event-slide-card barrel-card" href="#thanks"><small>SPECIAL THANKS</small><h3>FACULTY</h3><p>Principal, Seetha Miss, Rekha Miss, and faculty support.</p></a></div></section>';const cover=container.querySelector('.page-cover');if(cover)cover.insertAdjacentHTML('afterend',html);else container.insertAdjacentHTML('afterbegin',html)}
 
 
 // FINAL STRIKE responsive + replica polish
@@ -19,7 +19,7 @@ function injectEventBarrel(){const container=document.querySelector('.event-cont
     // Bottom mobile navigation similar to the reference mobile action rail.
     if(!document.querySelector('.bottom-nav')){
       document.body.insertAdjacentHTML('beforeend',`<nav class="bottom-nav" aria-label="Quick mobile navigation">
-        <a href="index.html">Home</a><a href="insights.html">Insights</a><a href="forum.html">Forum</a><a href="resources.html">Labs</a><a href="events.html">Events</a><a href="hope.html">Memories</a>
+        <a href="index.html">Home</a><a href="insights.html">Insights</a><a href="forum.html">Forum</a><a href="resources.html">Labs</a><a href="events.html">Events</a><a href="download.html">App 📲</a>
       </nav>`);
     }
     const cur=(location.pathname.split('/').pop()||'index.html');
@@ -35,6 +35,34 @@ function injectEventBarrel(){const container=document.querySelector('.event-cont
     const cards=document.querySelectorAll('.resource-section,.program-card,.showcase-card,.query-card,.student-card,.manifesto-list article,.stat-card-new,.highlight-box');
     cards.forEach((el,i)=>{el.style.setProperty('--delay',`${Math.min(i*35,420)}ms`); el.classList.add('ultra-reveal')});
     const io=new IntersectionObserver(entries=>{entries.forEach(en=>{if(en.isIntersecting){en.target.classList.add('is-visible');io.unobserve(en.target)}})},{threshold:.12});
+    // Lightbox modal for gallery images
+    document.querySelectorAll('.gallery-img').forEach(img => {
+      img.addEventListener('click', () => {
+        let box = document.getElementById('imageLightbox');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'imageLightbox';
+          box.className = 'image-lightbox';
+          box.style.cssText = 'display:none;position:fixed;z-index:99999;left:0;top:0;width:100%;height:100%;background:rgba(10,10,10,0.92);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:1.5rem;';
+          box.innerHTML = '<button type="button" id="closeLightbox" style="position:absolute;top:1.5rem;right:1.5rem;background:var(--yellow);color:var(--ink);border:3px solid var(--ink);font-size:1.8rem;font-weight:900;width:48px;height:48px;line-height:1;cursor:pointer;box-shadow:4px 4px 0 var(--ink);">×</button><img id="lightboxImg" src="" alt="Enlarged view" style="max-width:90vw;max-height:85vh;object-fit:contain;border:4px solid #fff;box-shadow:12px 12px 0 var(--ink);"/>';
+          document.body.appendChild(box);
+          box.addEventListener('click', (e) => {
+            if (e.target === box || e.target.id === 'closeLightbox') box.style.display = 'none';
+          });
+        }
+        const modalImg = box.querySelector('#lightboxImg');
+        if (modalImg) modalImg.src = img.src;
+        box.style.display = 'flex';
+      });
+    });
+
+    const existingBox = document.getElementById('imageLightbox');
+    if (existingBox) {
+      existingBox.addEventListener('click', (e) => {
+        if (e.target === existingBox || e.target.id === 'closeLightbox') existingBox.style.display = 'none';
+      });
+    }
+
     cards.forEach(el=>io.observe(el));
   });
 })();

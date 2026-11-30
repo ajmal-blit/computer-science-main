@@ -4,8 +4,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const session = CSAuth.requireAuth();
   const queryForm = document.getElementById('query-form');
   const queriesList = document.getElementById('queries-list');
-  const database = CSAuth.initFirebase();
-  const forumRef = database.ref('cs_department_forum_queries_global');
+  let database = null;
+  let forumRef = null;
+  try {
+    database = CSAuth.initFirebase();
+    forumRef = database.ref('cs_department_forum_queries_global');
+  } catch (err) {
+    console.warn('Firebase forum offline:', err);
+    clear(queriesList);
+    queriesList.appendChild(el('div', 'no-queries', 'Forum sync is connecting. Please check your internet connection.'));
+  }
   const loggedUserName = session.name || '';
   const isAdmin = session.regNo === 'ADMIN' && String(session.role || '').toLowerCase() === 'admin';
   const openStates = {};
@@ -143,7 +151,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return formWrap;
   }
 
-  forumRef.limitToLast(100).on('value', (snapshot) => renderQueries(snapshot.val()));
+  if (forumRef) {
+    forumRef.limitToLast(100).on('value', (snapshot) => renderQueries(snapshot.val()));
+  }
 
   function toggleAnswers(key) {
     const container = document.getElementById(`answers-${key}`);

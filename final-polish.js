@@ -47,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="event-track" tabindex="0" aria-label="Sideways event cards">
           <a class="event-card-flat" href="events.html#web-forge"><small>13 OCT 2025 · COMPUTER LAB</small><h3>WEB FORGE</h3><p>2-hour HTML & CSS development program with hands-on practice.</p></a>
           <a class="event-card-flat" href="events.html#website-launch"><small>31 MAR 2026 · SMART ROOM</small><h3>WEBSITE LAUNCH</h3><p>Official department website launch and student portal reveal.</p></a>
+          <a class="event-card-flat" href="events.html#buildify"><small>06 OCT 2026 · SMART ROOM</small><h3>BUILDIFY</h3><p>2-hour PPT & Presentation Design Workshop using AI.</p></a>
           <a class="event-card-flat" href="events.html#coordinators"><small>STUDENT TEAM</small><h3>COORDINATORS</h3><p>Ajmal NT, Muhammed Aflah A, Shelshal Jubin KC, Muhammed Shaheer.</p></a>
           <a class="event-card-flat" href="events.html#thanks"><small>SPECIAL THANKS</small><h3>FACULTY SUPPORT</h3><p>Principal, Seetha Miss, Rekha Miss and the faculty team.</p></a>
         </div>
@@ -70,8 +71,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 3600);
   });
 
+  // Navigation Dropdown interaction
+  document.querySelectorAll('.nav-dropdown-trigger').forEach(trigger => {
+    trigger.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const parent = trigger.closest('.nav-dropdown');
+      if (parent) {
+        const wasOpen = parent.classList.contains('open');
+        document.querySelectorAll('.nav-dropdown.open').forEach(d => d.classList.remove('open'));
+        if (!wasOpen) parent.classList.add('open');
+      }
+    });
+  });
+
   // Close overlays when a link is chosen or user taps outside.
   document.addEventListener('click', (e) => {
+    if (!e.target.closest('.nav-dropdown')) {
+      document.querySelectorAll('.nav-dropdown.open').forEach(d => d.classList.remove('open'));
+    }
     const drawer = document.querySelector('.department-drawer');
     const nav = document.querySelector('.site-nav,.nav-links');
     if (nav && nav.classList.contains('active') && !e.target.closest('.masthead,.nav,.site-nav,.nav-links,.menu-toggle,.hamburger')) nav.classList.remove('active');

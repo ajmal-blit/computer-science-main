@@ -72,6 +72,21 @@ Current event sections include:
   * Conducted in the Smart Room
   * Highlights the digital academic hub
 
+* **Buildify**
+
+  * 2-Hour Presentation Design & AI Deck Creation Workshop
+  * Conducted in the Smart Room / Computer Lab
+  * Focused on modern generative presentation tools and brutalist typography
+
+---
+
+### 📲 Progressive Web App (PWA) & Android APK
+
+* Universal PWA installable on Android, iOS, Windows, macOS, and Linux
+* Offline service worker cache for syllabus, notes, and lab guides
+* Direct standalone Android APK download available at `download.html`
+* Native-like instant launch and offline access
+
 ---
 
 ### 📊 Student Insights

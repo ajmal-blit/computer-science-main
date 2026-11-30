@@ -5,6 +5,10 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Portal Access | Computer Science</title>
 <meta name="robots" content="noindex, follow">
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#ef4444"/>
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png"/>
+<link rel="apple-touch-icon" href="assets/icon-192.png"/>
 <!-- Heavy Brutalist Fonts for Login -->
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;700;900&display=swap" rel="stylesheet"/>
 <link href="style.css" rel="stylesheet"/>
@@ -43,7 +47,7 @@
                     <p class="form-kicker">Authenticate to continue</p>
                 </div>
                 
-                <div id="errorMessage" class="error-message">Invalid Credentials. Try again.</div>
+                <div id="errorMessage" class="error-message" style="display: none;" role="alert" aria-live="polite"></div>
                 
                 <form id="loginForm">
                     <div class="input-group">
@@ -67,5 +71,6 @@
     <!-- Local fallback data + authentication logic -->
     <script src="student-data.js"></script>
     <script src="login.js"></script>
+    <script src="pwa-client.js"></script>
 </body>
 </html>

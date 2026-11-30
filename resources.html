@@ -6,12 +6,19 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Academic Resources | Computer Science</title>
 <meta name="robots" content="noindex, follow">
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#ef4444"/>
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png"/>
+<link rel="apple-touch-icon" href="assets/icon-192.png"/>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<script src="security.js"></script>
 <script>
-        if (localStorage.getItem("isLoggedIn") !== "true") {
-            window.location.replace("login.html");
-        }
-    </script>
+    if (window.CSAuth && typeof CSAuth.requireAuth === 'function') {
+        CSAuth.requireAuth();
+    } else if (localStorage.getItem("isLoggedIn") !== "true") {
+        window.location.replace("login.html");
+    }
+</script>
 <link href="style.css" rel="stylesheet"/>
 </head>
 <body class="show ultra-page page-resources">
@@ -28,10 +35,16 @@
 <button class="department-trigger" type="button">Department</button>
 <a class="active" href="resources.html">Resources</a>
 <a href="events.html">Events</a>
-<a href="insights.html">Insights</a>
-<a href="dashboard.html">Dashboard</a>
-<a href="forum.html">Forum</a>
-<a href="hope.html">Memories</a>
+<div class="nav-dropdown">
+    <button type="button" class="nav-dropdown-trigger">Portals</button>
+    <div class="nav-dropdown-menu">
+        <a href="insights.html">📊 Insights</a>
+        <a href="dashboard.html">👤 Dashboard</a>
+        <a href="forum.html">💬 Forum</a>
+        <a href="hope.html">🎞️ Memories</a>
+    </div>
+</div>
+<a href="download.html">App 📲</a>
 </nav>
 <div class="nav-actions"><button class="login-pill logout-btn">Logout</button><button aria-label="Open menu" class="menu-toggle" type="button"><span></span><span></span><span></span></button></div>
 </header>
@@ -40,7 +53,7 @@
 <p class="eyebrow">Navigation</p>
 <h2>Quick Menu.</h2>
 <div class="drawer-columns">
-<section><h3>Pages</h3><a href="index.html"><b>Home</b><span>Back to main</span></a><a href="resources.html"><b>Resources</b><span>Notes & labs</span></a><a href="events.html"><b>Events</b><span>Department history</span></a></section>
+<section><h3>Pages</h3><a href="index.html"><b>Home</b><span>Back to main</span></a><a href="resources.html"><b>Resources</b><span>Notes & labs</span></a><a href="events.html"><b>Events</b><span>Department history</span></a><a href="download.html"><b>Download App</b><span>PWA &amp; APK</span></a></section>
 <section><h3>Portals</h3><a href="insights.html"><b>Insights</b><span>Batch Stats</span></a><a href="dashboard.html"><b>Dashboard</b><span>Your profile</span></a><a href="forum.html"><b>Forum</b><span>Discussions</span></a></section>
 </div>
 </aside>
@@ -91,7 +104,7 @@
         <ul class="resource-list">
             <li class="resource-item">
                 <span><strong>C Programming Notes</strong> Comprehensive PDF Material</span>
-                <a class="btn-download" download="" href="pdfs/c-programming-notes.pdf">Download</a>
+                <a class="btn-download" download="" href="assets/c-programming-notes.pdf">Download</a>
             </li>
         </ul>
     </div>
@@ -128,6 +141,7 @@
 <a href="resources.html" style="color:var(--green);">Academic Resources</a>
 <a href="insights.html">Student Leaderboard</a>
 <a href="events.html">Department Events</a>
+<a href="download.html" style="color:var(--green);">Download App (PWA &amp; APK)</a>
 <a href="forum.html">Discussion Forum</a>
 </div>
 </div>
@@ -146,5 +160,6 @@
 </footer>
 <script src="cjp-exact.js"></script>
 <script src="final-polish.js"></script>
+<script src="pwa-client.js"></script>
 </div></body>
 </html>
