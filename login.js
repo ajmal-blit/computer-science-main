@@ -1,163 +1,121 @@
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
 
-  let database;
-  try {
-    database = CSAuth.initFirebase();
-  } catch (err) {
-    console.warn("Firebase not ready immediately, will init on submit");
-  }
-
   const loginForm = document.getElementById('loginForm');
+  const setupForm = document.getElementById('setupForm');
+  const toggleSetup = document.getElementById('toggleSetup');
   const submitBtn = document.getElementById('submitBtn');
+  const setupBtn = document.getElementById('setupBtn');
   const errorMessage = document.getElementById('errorMessage');
-  const regInput = document.getElementById('regInput');
-  const passInput = document.getElementById('passInput');
-
-  if (errorMessage) {
-    errorMessage.style.display = 'none';
-    errorMessage.textContent = '';
-  }
-
-  if (regInput) {
-    regInput.addEventListener('input', () => {
-      if (errorMessage) errorMessage.style.display = 'none';
-    });
-  }
-  if (passInput) {
-    passInput.addEventListener('input', () => {
-      if (errorMessage) errorMessage.style.display = 'none';
-    });
-  }
-
-  const FAIL_KEY = 'cs_login_failures';
-  const LOCK_KEY = 'cs_login_locked_until';
-  const MAX_FAILS = 5;
-  const LOCK_MS = 5 * 60 * 1000;
 
   function showError(message) {
-    errorMessage.style.display = 'block';
+    if (!errorMessage) return;
     errorMessage.textContent = message;
+    errorMessage.style.display = 'block';
   }
-
-  function resetButton(text) {
-    submitBtn.innerText = text;
-    submitBtn.disabled = false;
-    passInput.value = '';
-  }
-
-  function isLocked() {
-    try {
-      const lockedUntil = Number(sessionStorage.getItem(LOCK_KEY) || '0');
-      return lockedUntil && lockedUntil > Date.now();
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function recordFailure() {
-    try {
-      const fails = Number(sessionStorage.getItem(FAIL_KEY) || '0') + 1;
-      sessionStorage.setItem(FAIL_KEY, String(fails));
-      if (fails >= MAX_FAILS) {
-        sessionStorage.setItem(LOCK_KEY, String(Date.now() + LOCK_MS));
-        sessionStorage.setItem(FAIL_KEY, '0');
-      }
-    } catch (e) {
-      console.warn('Storage blocked:', e);
-    }
-  }
-
-  function clearFailures() {
-    try {
-      sessionStorage.removeItem(FAIL_KEY);
-      sessionStorage.removeItem(LOCK_KEY);
-    } catch (e) {
-      console.warn('Storage blocked:', e);
-    }
-  }
-
-  loginForm.addEventListener('submit', (e) => {
-    e.preventDefault();
+  function clearError() {
+    if (!errorMessage) return;
+    errorMessage.textContent = '';
     errorMessage.style.display = 'none';
-
-    if (isLocked()) {
-      showError('Too many failed attempts. Please wait a few minutes and try again.');
-      return;
+  }
+  function setBusy(button, busy, label) {
+    if (!button) return;
+    if (busy) {
+      button.dataset.originalText = button.textContent;
+      button.textContent = label;
+      button.disabled = true;
+    } else {
+      button.textContent = button.dataset.originalText || button.textContent;
+      button.disabled = false;
     }
-
-    function tryFallbackAuth() {
-      if (window.CSLocalData && typeof CSLocalData.verifyFallbackLogin === 'function') {
-        const fallbackStudent = CSLocalData.verifyFallbackLogin(regNo, password);
-        if (fallbackStudent) {
-          clearFailures();
-          submitBtn.innerText = 'Loading .....';
-          CSAuth.createSession({
-            regNo: fallbackStudent.regNo,
-            name: fallbackStudent.name || fallbackStudent.regNo,
-            role: 'Student'
-          });
-          setTimeout(() => { window.location.href = 'index.html'; }, 500);
-          return true;
-        }
-      }
-      return false;
+  }
+  function firebaseMessage(error) {
+    const code = error && error.code;
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email') {
+      return 'The registration number or password is incorrect.';
     }
+    if (code === 'auth/too-many-requests') return 'Too many attempts. Wait a little before trying again.';
+    if (code === 'auth/network-request-failed') return 'Connection failed. Check your internet and try again.';
+    if (code === 'auth/weak-password') return 'Choose a stronger password with at least 10 characters.';
+    if (code === 'auth/email-already-in-use') return 'An account already exists for this registration number. Sign in or complete activation with the same password and invitation code.';
+    return error && error.message ? error.message : 'Authentication failed. Please try again.';
+  }
 
-    if (!database) {
-      try {
-        database = CSAuth.initFirebase();
-      } catch (err) {
-        console.warn('Firebase init failed, checking local credentials fallback...');
-        if (tryFallbackAuth()) return;
-        showError('Firebase SDK is blocked or offline. Fallback: use your Reg No as passcode (e.g. GVAZSCS002).');
-        return;
-      }
-    }
-
-    const regNo = CSAuth.normalizeRegNo(regInput.value);
-    const password = String(passInput.value || '').trim();
-
-    if (!CSAuth.isValidRegNo(regNo) || password.length < 3 || password.length > 64) {
-      recordFailure();
-      showError('Invalid Registration Number or Password.');
-      return;
-    }
-
-    const originalText = submitBtn.innerText;
-    submitBtn.innerText = 'Authenticating...';
-    submitBtn.disabled = true;
-
-    database.ref('globalStudentDB/' + regNo).once('value').then((snapshot) => {
-      const userData = snapshot.val();
-      if (userData && String(userData.password || '') === password) {
-        clearFailures();
-        submitBtn.innerText = 'Loading .....';
-        CSAuth.createSession({
-          regNo,
-          name: userData.name || regNo,
-          role: userData.role || (regNo === 'ADMIN' ? 'Admin' : 'Student')
-        });
-        setTimeout(() => { window.location.href = 'index.html'; }, 500);
-      } else if (tryFallbackAuth()) {
-        // Fallback matched
-      } else {
-        recordFailure();
-        showError('Invalid Registration Number or Password.');
-        resetButton(originalText);
-      }
-    }).catch((error) => {
-      console.error('Firebase Login Error:', error);
-      if (tryFallbackAuth()) {
-        // Succeeded via fallback
-        return;
-      }
-      if (error && error.code === 'PERMISSION_DENIED') {
-        showError('Database read restricted. Try logging in with your Reg No as Passcode.');
-      } else {
-        showError('Connection failed. If offline, try your Reg No as Passcode.');
-      }
-      resetButton(originalText);
+  if (toggleSetup && setupForm) {
+    toggleSetup.addEventListener('click', () => {
+      clearError();
+      setupForm.hidden = !setupForm.hidden;
+      toggleSetup.textContent = setupForm.hidden ? 'First time here? Activate your account' : 'Back to existing account login';
     });
-  });
+  }
+
+  if (loginForm) {
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearError();
+      const regNo = CSAuth.normalizeRegNo(document.getElementById('regInput').value);
+      const password = document.getElementById('passInput').value || '';
+      if (!CSAuth.isValidRegNo(regNo) || password.length < 1 || password.length > 128) {
+        showError('Enter a valid registration number and password.');
+        return;
+      }
+      setBusy(submitBtn, true, 'Authenticating…');
+      try {
+        const session = await CSAuth.signIn(regNo, password);
+        setBusy(submitBtn, false);
+        submitBtn.textContent = 'Access granted';
+        window.location.replace(session.regNo === 'ADMIN' ? 'dashboard.html' : 'index.html');
+      } catch (error) {
+        console.error('Firebase sign-in failed:', error);
+        showError(firebaseMessage(error));
+        setBusy(submitBtn, false);
+        const passwordInput = document.getElementById('passInput');
+        if (passwordInput) passwordInput.value = '';
+      }
+    });
+  }
+
+  if (setupForm) {
+    setupForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearError();
+      const regNo = CSAuth.normalizeRegNo(document.getElementById('setupRegInput').value);
+      const code = document.getElementById('inviteCodeInput').value || '';
+      const password = document.getElementById('newPassInput').value || '';
+      const confirmPassword = document.getElementById('confirmPassInput').value || '';
+      if (!CSAuth.isValidRegNo(regNo)) {
+        showError('Enter a valid registration number.');
+        return;
+      }
+      if (password.length < 10) {
+        showError('Create a password with at least 10 characters.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        showError('The passwords do not match.');
+        return;
+      }
+      setBusy(setupBtn, true, 'Activating…');
+      try {
+        const session = await CSAuth.enroll(regNo, code, password);
+        setupForm.reset();
+        setBusy(setupBtn, false);
+        setupBtn.textContent = 'Account activated';
+        window.location.replace(session.regNo === 'ADMIN' ? 'dashboard.html' : 'index.html');
+      } catch (error) {
+        console.error('Account activation failed:', error);
+        showError(firebaseMessage(error));
+        setBusy(setupBtn, false);
+      }
+    });
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('reason') === 'account-unlinked') {
+    showError('Your Firebase account is not linked to a student record. Use the one-time activation code or contact the administrator.');
+    if (setupForm) setupForm.hidden = false;
+    if (toggleSetup) toggleSetup.textContent = 'Back to existing account login';
+  } else if (params.get('reason') === 'account-check') {
+    showError('We could not validate your account record. Check your connection or contact the administrator.');
+  }
 });
