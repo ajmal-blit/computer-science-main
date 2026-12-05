@@ -1,89 +1,110 @@
-# Phase 4 Firebase security setup
+# Firebase Authentication and private database setup
 
-This project stays static and uses Firebase Authentication + Realtime Database. No Cloud Functions or paid server are required for this setup.
+The website uses Firebase Authentication (Email/Password) plus Firebase Realtime Database. There is **no student sign-up or invitation-code activation feature**. Student accounts are provisioned manually by a department administrator in Firebase Console.
 
-## Important: backup first
+## 1. Back up the existing database
 
-Before applying new rules, export the current Realtime Database JSON from Firebase Console. Do not import any file at the database root unless you intend to replace the whole database.
+Before changing rules or records, export a JSON backup from Firebase Console → Realtime Database → Data. Keep the backup private.
 
-## 1. Enable Email/Password sign-in
+## 2. Enable Email/Password authentication
 
-In Firebase Console, open **Authentication → Sign-in method** and enable **Email/Password**.
+In Firebase Console → Authentication → Sign-in method, enable **Email/Password**.
 
-The portal uses deterministic, non-mailbox sign-in aliases:
+The login form asks for a registration number and password. The site converts the registration number to an internal Firebase Auth email alias:
 - Student: `gvazscs002@cs-database-42dd0.firebaseapp.com`
 - Admin: `admin@cs-database-42dd0.firebaseapp.com`
 
-Students still enter their registration number in the website. These aliases are internal Firebase Auth identifiers; they are not inboxes. Password resets therefore need an administrator to manage the Auth account in Firebase Console.
+These are sign-in aliases, not mailbox addresses. Self-service email password reset is therefore not configured. An administrator must reset a password from Firebase Console.
 
-## 2. Import the private one-time invitation codes
+## 3. Create the administrator account manually
 
-Use the separate `enrollment-codes.json` file supplied with this implementation. In Realtime Database, select the `enrollmentCodes` node (create it if needed), then import the JSON object **at that node only**.
+1. In Authentication → Users, choose **Add user**.
+2. Email: `admin@cs-database-42dd0.firebaseapp.com`.
+3. Set a strong initial password and create the user.
+4. Copy the new user's Firebase UID.
+5. In Realtime Database → Data, create `authUsers/<ADMIN_UID>` with:
+   ```json
+   {
+     "regNo": "ADMIN",
+     "name": "Department Admin",
+     "role": "admin"
+   }
+   ```
+6. This initial mapping is entered directly by the administrator in Firebase Console. The Realtime Database rules intentionally do not allow users to create or promote their own role mapping.
 
-The file contains one private code for `ADMIN` and one per student registration number. Do not commit it to GitHub, publish it, or place it in a public website folder. Give each student only their own code. Keep the ADMIN code private.
+## 4. Create each student account manually
 
-## 3. Apply Realtime Database rules
+For every student:
+1. In Authentication → Users → Add user, create an Email/Password account.
+2. Use the alias `<lowercase-registration-number>@cs-database-42dd0.firebaseapp.com`. For example, registration number `GVAZSCS002` becomes `gvazscs002@cs-database-42dd0.firebaseapp.com`.
+3. Set a temporary password and communicate it privately to that student.
+4. Copy the account's Firebase UID.
+5. In Realtime Database → Data, create `authUsers/<STUDENT_UID>`:
+   ```json
+   {
+     "regNo": "GVAZSCS002",
+     "name": "Student Name",
+     "role": "student"
+   }
+   ```
+6. Replace the example registration number and name with that student's actual values. Keep `role` as `student`.
 
-The repository contains `database.rules.json`. You can paste its `rules` object into **Realtime Database → Rules**, or use Firebase CLI from the repository root:
+Only the administrator should create these accounts and mappings. Never let a student choose their own role or registration number mapping. Create one separate Auth account for each registration number.
+
+## 5. Apply Realtime Database rules
+
+The repository contains `database.rules.json`. Paste its `rules` object into Firebase Console → Realtime Database → Rules. Alternatively, from the project root, use Firebase CLI:
 
 ```bash
 firebase deploy --only database
 ```
 
-The included `firebase.json` and `.firebaserc` point to project `cs-database-42dd0`.
+The included `firebase.json` and `.firebaserc` target Firebase project `cs-database-42dd0`.
 
-These rules:
-- Deny database access by default.
+The rules:
+- Deny unlisted paths by default.
 - Let a student read only their own `globalStudentDB/<regNo>` record.
-- Let only an authenticated admin read/write the full student collection.
-- Let authenticated portal users read published Insights data, but only admins change it.
-- Keep the existing forum authenticated and restrict student posts/answers to the signed-in registration number.
-- Allow a student to activate one Auth account only after the database rules validate that student's private invitation code.
-
-## 4. Activate the administrator first
-
-Open the website's Login page → **First time here? Activate your account**.
-
-Enter:
-- Registration number: `ADMIN`
-- Invitation code: the private ADMIN code
-- A new password of at least 10 characters
-
-This creates a Firebase Authentication account and a trusted `authUsers/<uid>` mapping with the admin role. After it succeeds, the ADMIN invitation code is consumed.
-
-## 5. Activate students
-
-Give each student their own code from the private code file. Each student opens the same activation form, enters their registration number and invitation code, and chooses a password. The code is checked by Realtime Database Security Rules; it is never shipped in the site's JavaScript.
-
-A student who already activated can use the normal login form. If an account was created but activation was interrupted, they can retry activation with the same registration number, password and code.
+- Let only an authenticated admin read or edit the entire student collection.
+- Let only an admin create or modify trusted `authUsers` role mappings.
+- Let authenticated portal accounts read published Insights, while only admins can write them.
+- Keep the existing forum available only to authenticated accounts and bind student submissions to their mapped registration number.
+- Contain no enrollment-code or self-registration endpoints.
 
 ## 6. Publish semester insights
 
-Import `publicStudentInsights` from the separate `public-insights-seed.json` file at the **publicStudentInsights node only**. It contains only names and SGPA values, without registration numbers. It can be edited later by the administrator in Firebase Console.
+The Insights page reads from `publicStudentInsights` after authentication. Add records in Firebase Console at that node using this structure:
 
-The website reads semester data from the authenticated database path and no longer embeds the roster/SGPA list in `insights.html`.
+```json
+{
+  "semester1": [
+    { "name": "Student Name", "sgpa": 9.286 }
+  ],
+  "semester2": [
+    { "name": "Student Name", "sgpa": 8.524 }
+  ]
+}
+```
 
-## 7. Remove legacy plaintext passwords
+Add one object per student to each array. Use only names and SGPA values here; do not place registration numbers, ages, photos, passwords, or other private profile information in Insights.
 
-After all students and the admin have activated and tested sign-in:
-1. Export another database backup.
-2. In Firebase Console, remove the `password` child from every `globalStudentDB/<regNo>` record.
-3. Confirm student and admin login still works.
-4. Test one student's access to their own record, another student's record, the full `globalStudentDB` root, the forum, and Insights.
+## 7. Move away from old plaintext passwords
 
-Do not remove the old password fields before users have activated unless you have another verified password migration plan.
+The former login checked passwords stored in `globalStudentDB` and exposed local fallback credentials. The new login does not read those fields. Manually provision Firebase Auth accounts for the administrator and each student, test sign-in, and only then remove the old `password` fields from the Realtime Database backup/live records.
 
-## 8. Student profile photos
+Do not delete old password data until the administrator has confirmed that every required Firebase Auth account exists and can sign in. Never copy old plaintext passwords into source files.
 
-My Card stores a resized JPEG data URL directly inside that student's protected database record. This avoids a public image URL. Admins can select and replace the photo from the Manage Student Cards editor. A photo is not public unless database access rules are changed.
+## 8. Student card photos
 
-## 9. Verification checklist
+My Card compresses an image and stores the result inside the student's protected `globalStudentDB/<regNo>` record. The profile photo is not published as a public URL. Only the mapped student can read their own record; the admin can edit all cards.
 
-- Unauthenticated REST read of `globalStudentDB` is denied.
-- Student A can read `globalStudentDB/GVAZSCS001` only when that is their mapped registration number.
-- Student A cannot read Student B's record or the full database root.
-- A student cannot create or modify an `authUsers` role mapping after activation.
-- Only the admin can read/write all student records and publish Insights changes.
-- Unauthenticated requests cannot read or write forum, Insights or private profiles.
+## 9. Test security before merging
 
-**Do not treat frontend redirects as security. Firebase Realtime Database rules are the enforcement boundary.** The web login and page gates are convenience layers around those rules.
+Use Firebase Rules Playground or the Firebase Emulator:
+- No-auth user cannot read `globalStudentDB`, `authUsers`, forum or Insights.
+- Student A can read only their own `globalStudentDB/<regNo>` node.
+- Student A cannot read another student's node, the full database root or other users' auth mappings.
+- A student cannot create/update/delete an `authUsers` mapping or change their own role.
+- Admin can read/update all student records, maintain mappings and publish Insights.
+- Student forum posts and answers must include the authenticated user's mapped registration number.
+
+**Frontend redirects are not the security boundary. Firebase Authentication and Realtime Database rules enforce private access.** Do not deploy real private profile data until the administrator has completed account provisioning and applied/tested these rules.
