@@ -129,7 +129,7 @@
     const session = await readSessionForUser(credential.user);
     if (!session || session.regNo !== normalizeRegNo(regNo)) {
       await auth.signOut();
-      throw new Error('This account has not been linked to that registration number. Complete first-time activation with your invitation code.');
+      throw new Error('This account has not been linked to that registration number. Contact the department administrator.');
     }
     return session;
   }
