@@ -75,17 +75,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function loadLocalDashboard() {
-    currentUser = getLocalUser();
-    if (!currentUser) {
-      CSAuth.logout(true);
-      return;
-    }
-    isAdmin = false;
+    currentUser = null;
     firebaseReady = false;
-    studentDB = { [regNo]: currentUser };
+    studentDB = {};
+    isAdmin = String(session.role || '').toLowerCase() === 'admin';
     if (adminSection) adminSection.style.display = 'none';
-    setInitialUserUI(currentUser);
-    showDashboardNotice('Dashboard is running in local fallback mode. Firebase live tasks are unavailable.');
+    setInitialUserUI({ name: session.name || 'Student', sgpa: 0, attendance: 0, grades: [], tasks: [] });
+    showDashboardNotice('Secure student data is unavailable. Check Firebase Authentication and database rules; local fallback data is disabled.');
   }
 
   function initFirebaseDashboard() {
@@ -94,46 +90,38 @@ document.addEventListener('DOMContentLoaded', () => {
       dbRef = database.ref('globalStudentDB');
       firebaseReady = true;
     } catch (error) {
-      console.warn('Firebase dashboard unavailable, loading local fallback:', error);
+      console.warn('Firebase dashboard unavailable:', error);
       loadLocalDashboard();
       return;
     }
 
-    dbRef.child(regNo).once('value').then((snapshot) => {
+    isAdmin = String(session.role || '').toLowerCase() === 'admin';
+    if (isAdmin) {
+      if (adminSection) adminSection.style.display = 'flex';
+      dbRef.on('value', (snapshot) => {
+        studentDB = snapshot.val() || {};
+        currentUser = studentDB.ADMIN || { name: session.name || 'Department Admin', role: 'admin' };
+        populateAdminStudentSelect();
+        setInitialUserUI(currentUser);
+      }, (error) => {
+        console.error('Admin dashboard read denied:', error);
+        loadLocalDashboard();
+      });
+      return;
+    }
+
+    if (adminSection) adminSection.style.display = 'none';
+    dbRef.child(regNo).on('value', (snapshot) => {
       currentUser = snapshot.val();
       if (!currentUser) {
-        const fallbackUser = getLocalUser();
-        if (fallbackUser) {
-          currentUser = fallbackUser;
-          studentDB = { [regNo]: currentUser };
-          firebaseReady = false;
-          if (adminSection) adminSection.style.display = 'none';
-          setInitialUserUI(currentUser);
-          showDashboardNotice('No Firebase profile was found, so local fallback data is shown.');
-          return;
-        }
-        CSAuth.logout(true);
+        studentDB = {};
+        showDashboardNotice('Your student record is not available yet. Ask the administrator to complete your profile.');
         return;
       }
-
-      isAdmin = regNo === 'ADMIN' && String(currentUser.role || 'Admin').toLowerCase() === 'admin';
-
-      if (isAdmin) {
-        if (adminSection) adminSection.style.display = 'flex';
-        dbRef.on('value', (snap) => {
-          studentDB = snap.val() || getLocalDB();
-          populateAdminStudentSelect();
-          setInitialUserUI(studentDB[regNo] || currentUser);
-        }, () => loadLocalDashboard());
-      } else {
-        if (adminSection) adminSection.style.display = 'none';
-        dbRef.child(regNo).on('value', (snap) => {
-          studentDB = { [regNo]: snap.val() || currentUser };
-          setInitialUserUI(studentDB[regNo]);
-        }, () => loadLocalDashboard());
-      }
-    }).catch((error) => {
-      console.warn('Firebase dashboard read failed, loading local fallback:', error);
+      studentDB = { [regNo]: currentUser };
+      setInitialUserUI(currentUser);
+    }, (error) => {
+      console.error('Student dashboard read denied:', error);
       loadLocalDashboard();
     });
   }
