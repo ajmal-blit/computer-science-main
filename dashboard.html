@@ -13,10 +13,11 @@
 <!-- Modern Google Fonts -->
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Bebas+Neue&amp;family=Inter:wght@400;500;600;700;800;900&amp;family=Noto+Serif:wght@700;900&amp;display=swap" rel="stylesheet"/>
 <link href="style.css" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
-<script>CSAuth.requireAuth();</script>
-<script src="https://www.gstatic.com/firebasejs/9.12.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.12.1/firebase-database-compat.js"></script>
+<script>document.documentElement.classList.add('auth-pending'); CSAuth.requireAuth();</script>
 <style>
         :root {
             --primary: var(--ink);
