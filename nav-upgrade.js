@@ -39,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
   const menu=header.querySelector('.menu-toggle');
   if(menu){
+    menu.onclick=null;
     menu.setAttribute('aria-expanded','false');
     menu.addEventListener('click',e=>{
       e.preventDefault(); const opened=nav.classList.toggle('active');
