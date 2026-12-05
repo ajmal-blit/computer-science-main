@@ -1,7 +1,8 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   'use strict';
 
-  const session = CSAuth.requireAuth();
+  const session = await CSAuth.requireAuth();
+  if (!session) return;
   const regNo = CSAuth.normalizeRegNo(session.regNo);
 
   let database = null;
