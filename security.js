@@ -5,7 +5,7 @@
   const SESSION_KEY = 'cs_session_v3';
   const AUTH_EMAIL_DOMAIN = 'cs-database-42dd0.firebaseapp.com';
   const firebaseConfig = Object.freeze({
-    apiKey: 'AIzaSyDz7PWoH4vbObyhYXhXNqi2Cr5uwbJdwJY',
+    apiKey: 'AIzaSyDz7PWoH4vbObyhYXhXNqi2Cr5uwjBdwJY',
     authDomain: 'cs-database-42dd0.firebaseapp.com',
     databaseURL: 'https://cs-database-42dd0-default-rtdb.asia-southeast1.firebasedatabase.app',
     projectId: 'cs-database-42dd0',
