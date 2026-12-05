@@ -4,9 +4,11 @@
 <title>My Card | Computer Science Department</title>
 <meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="phase4.css">
-<script src="security.js"></script><script>if(!CSAuth.getSession()) location.replace('login.html');</script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="security.js"></script>
+<script>document.documentElement.classList.add('auth-pending'); CSAuth.requireAuth();</script>
 </head><body class="show ultra-page page-my-card">
 <div class="top-strip"><div class="strip-track"><span>Private Student Identity</span><span>Grace Valley College · Computer Science</span><span>2025–2029 Batch</span></div></div>
 <header class="masthead"><a class="brand" href="index.html"><span>COMPUTER SCIENCE</span><small>Grace Valley College · Est. 2025</small></a><nav class="site-nav" id="siteNav"></nav><div class="nav-actions"><button class="login-pill logout-btn">Logout</button><button aria-label="Open menu" class="menu-toggle" type="button"><span></span><span></span><span></span></button></div></header>
