@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Card | Computer Science Department</title>
+<meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="phase4.css">
+<script src="security.js"></script><script>if(!CSAuth.getSession()) location.replace('login.html');</script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+</head><body class="show ultra-page page-my-card">
+<div class="top-strip"><div class="strip-track"><span>Private Student Identity</span><span>Grace Valley College · Computer Science</span><span>2025–2029 Batch</span></div></div>
+<header class="masthead"><a class="brand" href="index.html"><span>COMPUTER SCIENCE</span><small>Grace Valley College · Est. 2025</small></a><nav class="site-nav" id="siteNav"></nav><div class="nav-actions"><button class="login-pill logout-btn">Logout</button><button aria-label="Open menu" class="menu-toggle" type="button"><span></span><span></span><span></span></button></div></header>
+<main class="scroll-container">
+<section class="page-cover ultra-replica-cover" data-page="my-card"><div class="cover-kicker">Private Student Profile</div><h1>My Card<span>.</span></h1><p>Your department identity, kept in your student portal.</p><div class="cover-stats"><b>CS</b><b>2025–2029</b><b>PRIVATE</b></div></section>
+<div class="card-shell">
+<div id="admin-tools" class="profile-editor" hidden>
+ <h2>Student Card Management</h2><p>Select a student record to review and update their card.</p>
+ <label>Student record<select id="card-student-select" class="admin-input"></select></label>
+</div>
+<section class="student-id-card" aria-label="Student identity card">
+ <div class="student-id-visual"><img id="card-photo" class="student-id-photo" alt="Student profile photo" hidden><div id="card-photo-fallback" class="student-id-photo student-id-photo-fallback">CS</div><strong>GRACE VALLEY COLLEGE</strong><span>COMPUTER SCIENCE · STUDENT</span></div>
+ <div class="student-id-details"><p class="eyebrow">Official student profile</p><h2 id="card-name">Loading profile…</h2><div class="profile-fields">
+ <div class="profile-field"><small>Register Number</small><strong id="card-reg">—</strong></div>
+ <div class="profile-field"><small>Age</small><strong id="card-age">—</strong></div>
+ <div class="profile-field"><small>Semester</small><strong id="card-semester">—</strong></div>
+ <div class="profile-field"><small>Programme</small><strong id="card-programme">B.Sc. Computer Science</strong></div>
+ <div class="profile-field"><small>Academic Batch</small><strong>2025–2029</strong></div>
+ <div class="profile-field"><small>Role</small><strong id="card-role">Student</strong></div>
+ </div></div>
+</section>
+<div id="student-editor" class="profile-editor" hidden>
+ <h2>Edit Student Card</h2><p>Changes are saved to the selected student record.</p>
+ <div class="profile-editor-grid">
+ <label>Full name<input id="edit-name" class="admin-input" maxlength="100"></label>
+ <label>Age<input id="edit-age" class="admin-input" type="number" min="1" max="100"></label>
+ <label>Semester<input id="edit-semester" class="admin-input" type="number" min="1" max="12"></label>
+ <label>Photo URL<input id="edit-photo" class="admin-input" type="url" placeholder="https://…"></label>
+ <label>Programme<input id="edit-programme" class="admin-input" maxlength="100"></label>
+ <label>Additional details<input id="edit-extra" class="admin-input" maxlength="250" placeholder="Optional"></label>
+ </div><button id="save-card" class="admin-btn" type="button">SAVE STUDENT CARD</button><p id="card-status" class="profile-status" role="status"></p>
+</div>
+<p class="profile-status" id="load-status" role="status">Loading your private profile…</p>
+</div></main>
+<footer class="footer-cjp"><p>© 2026 Computer Science Department · Student identity portal</p></footer>
+<script src="nav-upgrade.js"></script><script src="my-card.js"></script>
+</body></html>
