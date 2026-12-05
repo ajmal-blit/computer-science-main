@@ -12,6 +12,8 @@
 <!-- Heavy Brutalist Fonts for Login -->
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;700;900&display=swap" rel="stylesheet"/>
 <link href="style.css" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
 </head>
 <body class="login-page-fixed">
@@ -30,7 +32,7 @@
             <div class="poster-kicker">Department Gateway</div>
             <h1>ENTER<br>THE<br><span>PORTAL</span></h1>
             <div class="poster-copy">
-                Access academic resources, view event schedules, and join the official student discussion forum. Valid registration number required to proceed.
+                Access academic resources, view event schedules, and join the official student discussion forum. Sign in with your registration number. Student accounts are issued and managed by the department administrator.
             </div>
             <div class="poster-badges">
                 <b>01</b>
@@ -60,16 +62,10 @@
                     </div>
                     <button type="submit" id="submitBtn" class="btn-submit">Authenticate →</button>
                 </form>
-                
             </div>
         </section>
     </main>
 
-    <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
-    <!-- Local fallback data + authentication logic -->
-    <script src="student-data.js"></script>
     <script src="login.js"></script>
     <script src="pwa-client.js"></script>
 </body>

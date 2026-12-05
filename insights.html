@@ -10,15 +10,13 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png"/>
 <link rel="apple-touch-icon" href="assets/icon-192.png"/>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
-<script>
-    if (window.CSAuth && typeof CSAuth.requireAuth === 'function') {
-        CSAuth.requireAuth();
-    } else if (localStorage.getItem("isLoggedIn") !== "true") {
-        window.location.replace("login.html");
-    }
-</script>
+<script>document.documentElement.classList.add('auth-pending'); CSAuth.requireAuth();</script>
 <link href="style.css" rel="stylesheet"/>
+<link rel="stylesheet" href="phase4.css">
 </head>
 <body class="show ultra-page page-insights">
 
@@ -70,17 +68,17 @@
         <section class="hero-brutalist full-width has-stats">
             <div class="hero-main-text">
                 <div class="official-badge" style="margin: 0 auto 1.5rem;">★ Batch Performance</div>
-                <h2 class="massive-heading" style="margin:0;">Semester 2<br>Insights.</h2>
+                <h2 class="massive-heading" id="semester-title" style="margin:0;">Semester 2<br>Insights.</h2>
             </div>
             <div class="hero-stats-sidebar">
                 <div class="stat-block-heavy">
-                    <strong id="total-students-stat">18</strong><span>Total Students</span>
+                    <strong id="total-students-stat">—</strong><span>Total Students</span>
                 </div>
                 <div class="stat-block-heavy" style="background: var(--yellow);">
-                    <strong id="top-rank-stat">9.286</strong><span>Top Sgpa First Semester</span>
+                    <strong id="top-first-stat">—</strong><span>Top Sgpa First Semester</span>
                 </div>
                 <div class="stat-block-heavy" style="background: var(--yellow);">
-                    <strong id="top-rank-stat">8.524</strong><span>Top Sgpa Second Semester</span>
+                    <strong id="top-second-stat">—</strong><span>Top Sgpa Second Semester</span>
                 </div>
                 <div class="stat-block-heavy" style="background: var(--green); color: var(--paper);">
                     <strong id="batch-avg-stat" style="color: var(--paper);">-</strong><span style="color: var(--paper);">Batch Average</span>
@@ -89,11 +87,16 @@
         </section>
 
         <div style="margin-bottom: 1.5rem; border-bottom: 4px solid var(--ink); padding-bottom: 1rem; margin-top: 2rem;">
-            <p style="margin: 0.5rem 0 0; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;">Official SGPA Rankings & Leaderboard</p>
+            <p style="margin: 0.5rem 0 0; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;">Semester-wise SGPA Rankings & Leaderboard</p>
+        </div>
+
+        <div class="semester-tabs" role="tablist" aria-label="Choose semester results">
+            <button type="button" class="semester-tab" data-semester="1" aria-pressed="false">Semester 1 Results</button>
+            <button type="button" class="semester-tab is-active" data-semester="2" aria-pressed="true">Semester 2 Results</button>
         </div>
 
         <div class="table-controls" style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
-            <input type="text" id="searchInput" class="search-input" placeholder="Search by name or reg no..." style="flex: 1; min-width: 250px;">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search by student name..." style="flex: 1; min-width: 250px;">
             <select id="sortSelect" class="admin-input" style="width: auto; min-width: 240px; cursor: pointer;">
                 <option value="desc">Sort: Highest SGPA First</option>
                 <option value="asc">Sort: Lowest SGPA First</option>
@@ -101,18 +104,19 @@
             </select>
         </div>
 
+        <p id="insights-status" class="profile-status" role="status">Loading authenticated results…</p>
         <div class="table-wrap">
             <table class="sgpa-table">
                 <thead>
                     <tr>
                         <th>Rank</th>
                         <th>Name</th>
-                        <th>Reg No</th>
+                        
                         <th>SGPA Progress</th>
                     </tr>
                 </thead>
                 <tbody id="leaderboard-body">
-                    <tr><td colspan="4" style="text-align:center; padding: 2rem;">Loading live data from Database...</td></tr>
+                    <tr><td colspan="3" style="text-align:center; padding: 2rem;">Loading live data from Database...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -127,96 +131,12 @@
 </div>
 
 <!-- Dependencies -->
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-    const studentData = [
-        { rank:1,  name:'Munshifa P',          reg:'GVAZSCS017', sgpa:8.524 },
-        { rank:2,  name:'Ajmal NT',            reg:'GVAZSCS002', sgpa:8.190 },
-        { rank:3,  name:'Jumana Jebin M',      reg:'GVAZSCS008', sgpa:7.857 },
-        { rank:4,  name:'Fathima Hanna',       reg:'GVAZSCS005', sgpa:7.714 },
-        { rank:5,  name:'Fathima Hannin MP',   reg:'GVAZSCS004', sgpa:7.667 },
-        { rank:6,  name:'Shelshal Jubin KC',   reg:'GVAZSCS020', sgpa:7.667 },
-        { rank:7,  name:'Fathima Huda PC',     reg:'GVAZSCS006', sgpa:7.381 },
-        { rank:8,  name:'Safna Sheri AT',      reg:'GVAZSCS018', sgpa:6.905 },
-        { rank:9,  name:'Muhammed Aflah A',    reg:'GVAZSCS013', sgpa:6.095 },
-        { rank:10, name:'Abdul Rashid M',      reg:'GVAZSCS001', sgpa:5.714 },
-        { rank:11, name:'Jasfal C',            reg:'GVAZSCS007', sgpa:0.000 },
-        { rank:12, name:'Mohammed Fadil',      reg:'GVAZSCS009', sgpa:0.000 },
-        { rank:13, name:'Mohammed Shaheer',    reg:'GVAZSCS010', sgpa:0.000 },
-        { rank:14, name:'Muhammed Shamil K',   reg:'GVAZSCS012', sgpa:0.000 },
-        { rank:15, name:'Muhammed BazilSha T', reg:'GVAZSCS014', sgpa:0.000 },
-        { rank:16, name:'Muhammed Razique PK', reg:'GVAZSCS015', sgpa:0.000 },
-        { rank:17, name:'Muhammed Sinan NK',   reg:'GVAZSCS016', sgpa:0.000 },
-        { rank:28, name:'Shamnad PK',          reg:'GVAZSCS019', sgpa:0.000 }
-    ];
-
-    let currentData = [...studentData];
-    const tbody = document.getElementById('leaderboard-body');
-    const searchInput = document.getElementById('searchInput');
-    const sortSelect = document.getElementById('sortSelect');
-
-    function renderTable(data) {
-        tbody.innerHTML = "";
-        if (data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 2rem;">No students found matching your search.</td></tr>';
-            return;
-        }
-        
-        data.forEach((student) => {
-            let rankBg = student.rank === 1 ? "var(--red)" : (student.rank === 2 ? "var(--ink)" : (student.rank === 3 ? "var(--muted)" : "var(--ink)"));
-            const percentage = Math.min((student.sgpa / 10) * 100, 100);
-            
-            tbody.innerHTML += `
-            <tr>
-                <td data-label="Rank"><span class="rank-badge" style="padding:6px 12px; font-weight:bold; background:${rankBg};">#${student.rank}</span></td>
-                <td data-label="Name">${student.name}</td>
-                <td data-label="Reg No">${student.reg}</td>
-                <td data-label="SGPA Progress">
-                    <div class="sgpa-cell">
-                        <span class="sgpa-value">${student.sgpa.toFixed(3)}</span>
-                        <div class="sgpa-bar-wrap"><div class="sgpa-bar-fill" style="width: ${percentage}%;"></div></div>
-                    </div>
-                </td>
-            </tr>
-            `;
-        });
-    }
-
-    function updateStats() {
-        //document.getElementById('total-students-stat').innerText = studentData.length;
-        //document.getElementById('top-rank-stat').innerText = studentData[0].sgpa.toFixed(3);
-        
-        const totalSgpa = studentData.reduce((sum, s) => sum + s.sgpa, 0);
-        const avg = studentData.length > 0 ? (totalSgpa / studentData.length).toFixed(3) : "0.000";
-        document.getElementById('batch-avg-stat').innerText = avg;
-    }
-
-    function handleFilterAndSort() {
-        const query = searchInput.value.toLowerCase();
-        const sortVal = sortSelect.value;
-
-        currentData = studentData.filter(s => 
-            s.name.toLowerCase().includes(query) || 
-            s.reg.toLowerCase().includes(query)
-        );
-
-        if (sortVal === 'desc') currentData.sort((a, b) => b.sgpa - a.sgpa);
-        else if (sortVal === 'asc') currentData.sort((a, b) => a.sgpa - b.sgpa);
-        else if (sortVal === 'name_asc') currentData.sort((a, b) => a.name.localeCompare(b.name));
-
-        renderTable(currentData);
-    }
-
-    searchInput.addEventListener('input', handleFilterAndSort);
-    sortSelect.addEventListener('change', handleFilterAndSort);
-
-    updateStats();
-    handleFilterAndSort();
-});
-</script>
+<script src="insights-secure.js"></script>
 <script src="script.js"></script>
 <script src="cjp-exact.js"></script>
 <script src="final-polish.js"></script>
 <script src="pwa-client.js"></script>
+
+<script src="nav-upgrade.js"></script>
 </body>
 </html>

@@ -13,10 +13,11 @@
 <!-- Modern Google Fonts -->
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Bebas+Neue&amp;family=Inter:wght@400;500;600;700;800;900&amp;family=Noto+Serif:wght@700;900&amp;display=swap" rel="stylesheet"/>
 <link href="style.css" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
-<script>CSAuth.requireAuth();</script>
-<script src="https://www.gstatic.com/firebasejs/9.12.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.12.1/firebase-database-compat.js"></script>
+<script>document.documentElement.classList.add('auth-pending'); CSAuth.requireAuth();</script>
 <style>
         :root {
             --primary: var(--ink);
@@ -103,6 +104,7 @@
         .grade-f { color: var(--paper); background: var(--accent-red); }
         .grade-default { color: var(--ink); background: var(--paper); }
     </style>
+<link rel="stylesheet" href="phase4.css">
 </head>
 <body class="show ultra-page page-dashboard">
 
@@ -172,6 +174,7 @@
 <select class="admin-input" id="student-select"></select>
 <input class="admin-input" id="task-input" placeholder="Enter task details..." type="text"/>
 <button class="admin-btn" onclick="pushTask()">PUSH NEW TASK</button>
+<a class="admin-btn admin-manage-cards" href="my-card.html?manage=1">MANAGE STUDENT CARDS ↗</a>
 </div>
 </div>
 </section>
@@ -193,5 +196,7 @@
 <script src="cjp-exact.js"></script>
 <script src="final-polish.js"></script>
 <script src="pwa-client.js"></script>
+
+<script src="nav-upgrade.js"></script>
 </body>
 </html>

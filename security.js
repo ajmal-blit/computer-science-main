@@ -1,11 +1,9 @@
-/* CS Department security helpers: session validation, Firebase config, safe text utilities. */
+/* Legacy registration-number/password login with expiring browser session.
+   This preserves the original login flow; it is not server-verified authentication. */
 (function () {
   'use strict';
-
   const SESSION_KEY = 'cs_session_v2';
-  const LEGACY_KEYS = ['isLoggedIn', 'loggedUserName', 'loggedUserReg'];
-  const MAX_SESSION_AGE_MS = 8 * 60 * 60 * 1000; // 8 hours
-
+  const MAX_SESSION_AGE_MS = 8 * 60 * 60 * 1000;
   const firebaseConfig = Object.freeze({
     apiKey: 'AIzaSyDz7PWoH4vbObyhYXhXNqi2Cr5uwjBdwJY',
     authDomain: 'cs-database-42dd0.firebaseapp.com',
@@ -15,115 +13,93 @@
     messagingSenderId: '265634068059',
     appId: '1:265634068059:web:4437f49f445c18d574717e'
   });
-
   function now() { return Date.now(); }
   function normalizeRegNo(value) { return String(value || '').replace(/\s+/g, '').toUpperCase(); }
   function cleanText(value, maxLen = 120) {
-    return String(value || '')
-      .replace(/[\u0000-\u001f\u007f]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, maxLen);
+    return String(value || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
   }
   function isValidRegNo(value) {
     const reg = normalizeRegNo(value);
     return reg === 'ADMIN' || /^GVAZSCS\d{3}$/.test(reg);
   }
-
-  function createSession(user) {
-    const regNo = normalizeRegNo(user.regNo);
-    const name = cleanText(user.name || 'Student', 80);
-    const role = cleanText(user.role || (regNo === 'ADMIN' ? 'Admin' : 'Student'), 30);
-    const issuedAt = now();
-    const session = { regNo, name, role, issuedAt, expiresAt: issuedAt + MAX_SESSION_AGE_MS };
-    try {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-      // Legacy keys are kept only for old UI compatibility. Sensitive logic must use CSAuth.getSession().
-      localStorage.setItem('isLoggedIn', 'true');
-      localStorage.setItem('loggedUserName', name);
-      localStorage.setItem('loggedUserReg', regNo);
-      localStorage.setItem('cs_session_expires', String(session.expiresAt));
-    } catch (e) {
-      console.warn('Session storage failed (cookies might be blocked):', e);
-    }
-    return session;
-  }
-
-  function getSession() {
-    let raw = null;
-    try {
-      raw = sessionStorage.getItem(SESSION_KEY);
-
-      // Controlled migration from older login data. Reject expired or malformed legacy sessions.
-      if (!raw && localStorage.getItem('isLoggedIn') === 'true') {
-        const expires = Number(localStorage.getItem('cs_session_expires') || '0');
-        const legacyReg = normalizeRegNo(localStorage.getItem('loggedUserReg'));
-        if (expires > now() && isValidRegNo(legacyReg)) {
-          raw = JSON.stringify({
-            regNo: legacyReg,
-            name: cleanText(localStorage.getItem('loggedUserName') || 'Student', 80),
-            role: legacyReg === 'ADMIN' ? 'Admin' : 'Student',
-            issuedAt: expires - MAX_SESSION_AGE_MS,
-            expiresAt: expires
-          });
-          sessionStorage.setItem(SESSION_KEY, raw);
-        }
-      }
-    } catch (e) {
-      console.warn('Session storage access blocked:', e);
-    }
-
-    if (!raw) return null;
-    try {
-      const session = JSON.parse(raw);
-      if (!session || !isValidRegNo(session.regNo) || Number(session.expiresAt) <= now()) {
-        logout(false);
-        return null;
-      }
-      return session;
-    } catch (_err) {
-      logout(false);
-      return null;
-    }
-  }
-
-  function logout(redirect = true) {
-    try {
-      sessionStorage.removeItem(SESSION_KEY);
-      LEGACY_KEYS.forEach((key) => localStorage.removeItem(key));
-      localStorage.removeItem('cs_session_expires');
-    } catch (e) {
-      console.warn('Storage clear failed:', e);
-    }
-    if (redirect) window.location.href = 'login.html';
-  }
-
-  function requireAuth() {
-    const session = getSession();
-    if (!session) window.location.replace('login.html');
-    return session;
-  }
-
   function initFirebase() {
     if (!window.firebase) throw new Error('Firebase SDK is not loaded.');
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     return firebase.database();
   }
-
-  function setText(el, value) {
-    if (el) el.textContent = cleanText(value, 500);
+  function createSession(user) {
+    const regNo = normalizeRegNo(user.regNo);
+    const name = cleanText(user.name || regNo || 'Student', 100);
+    const role = cleanText(user.role || (regNo === 'ADMIN' ? 'admin' : 'student'), 20).toLowerCase();
+    const issuedAt = now();
+    const session = { regNo, name, role, issuedAt, expiresAt: issuedAt + MAX_SESSION_AGE_MS };
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('loggedUserName', name);
+      localStorage.setItem('loggedUserReg', regNo);
+      localStorage.setItem('cs_session_expires', String(session.expiresAt));
+    } catch (error) { console.warn('Session storage unavailable:', error); }
+    return session;
   }
-
+  function getSession() {
+    try {
+      let raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw && localStorage.getItem('isLoggedIn') === 'true') {
+        const expiresAt = Number(localStorage.getItem('cs_session_expires') || 0);
+        const regNo = normalizeRegNo(localStorage.getItem('loggedUserReg'));
+        if (expiresAt > now() && isValidRegNo(regNo)) {
+          raw = JSON.stringify({
+            regNo, name: cleanText(localStorage.getItem('loggedUserName') || regNo, 100),
+            role: regNo === 'ADMIN' ? 'admin' : 'student',
+            issuedAt: expiresAt - MAX_SESSION_AGE_MS, expiresAt
+          });
+          sessionStorage.setItem(SESSION_KEY, raw);
+        }
+      }
+      if (!raw) return null;
+      const session = JSON.parse(raw);
+      if (!session || !isValidRegNo(session.regNo) || Number(session.expiresAt) <= now()) {
+        logout(false); return null;
+      }
+      return session;
+    } catch (_) { return null; }
+  }
+  async function getSessionAsync() { return getSession(); }
+  async function requireAuth(options = {}) {
+    const session = getSession();
+    if (!session && options.redirect !== false) window.location.replace('login.html?reason=login-required');
+    if (document.documentElement.classList.contains('auth-pending')) document.documentElement.classList.remove('auth-pending');
+    return session;
+  }
+  async function signIn(regNo, password) {
+    const reg = normalizeRegNo(regNo);
+    if (!isValidRegNo(reg)) throw new Error('Invalid registration number.');
+    const db = initFirebase();
+    // Read only the credential and identity fields needed for sign-in.
+    const snap = await db.ref('globalStudentDB/' + reg).once('value');
+    const record = snap.val();
+    if (!record || String(record.password || '') !== String(password || '')) {
+      const error = new Error('Invalid Registration Number or Password.');
+      error.code = 'auth/invalid-login-credentials';
+      throw error;
+    }
+    return createSession({
+      regNo: reg,
+      name: record.name || reg,
+      role: record.role || (reg === 'ADMIN' ? 'admin' : 'student')
+    });
+  }
+  function logout(redirect = true) {
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+      ['isLoggedIn','loggedUserName','loggedUserReg','cs_session_expires'].forEach(key => localStorage.removeItem(key));
+    } catch (_) {}
+    if (redirect) window.location.replace('login.html');
+  }
+  function setText(element, value) { if (element) element.textContent = cleanText(value, 500); }
   window.CSAuth = Object.freeze({
-    firebaseConfig,
-    createSession,
-    getSession,
-    requireAuth,
-    logout,
-    initFirebase,
-    cleanText,
-    normalizeRegNo,
-    isValidRegNo,
-    setText
+    firebaseConfig, createSession, signIn, getSession, getSessionAsync, requireAuth,
+    logout, initFirebase, cleanText, normalizeRegNo, isValidRegNo, setText
   });
 }());

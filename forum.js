@@ -1,7 +1,8 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   'use strict';
 
-  const session = CSAuth.requireAuth();
+  const session = await CSAuth.requireAuth();
+  if (!session) return;
   const queryForm = document.getElementById('query-form');
   const queriesList = document.getElementById('queries-list');
   let database = null;

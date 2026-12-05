@@ -1,0 +1,8 @@
+# Local Firebase credentials and exports
+service-account*.json
+*-firebase-adminsdk-*.json
+firebase-admin-key*.json
+.env
+.env.*
+database-backup*.json
+enrollment-codes*.json

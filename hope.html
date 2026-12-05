@@ -10,8 +10,13 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png"/>
 <link rel="apple-touch-icon" href="assets/icon-192.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&family=Noto+Serif:wght@700;900&display=swap" rel="stylesheet" />
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
+<script>document.documentElement.classList.add('auth-pending'); CSAuth.requireAuth();</script>
 <link href="style.css" rel="stylesheet"/>
+<link rel="stylesheet" href="phase4.css">
 </head>
 <body class="show ultra-page page-hope">
 <div class="top-strip"><div class="strip-track"><span>Current Semester : 4</span><span>Live Under Computer Science
@@ -114,5 +119,7 @@
 <script src="cjp-exact.js"></script>
 <script src="final-polish.js"></script>
 <script src="pwa-client.js"></script>
+
+<script src="nav-upgrade.js"></script>
 </body>
 </html>

@@ -1,35 +1,24 @@
-# Firebase security notes
+# Firebase security and legacy login compatibility
 
-This project is now hardened on the frontend, but browser-only code cannot fully protect a database if Firebase Realtime Database rules are open.
+## Current Phase 4 login mode
 
-## Important
+The login page currently uses the legacy registration-number + password flow. It reads the student's record from `globalStudentDB/<REGNO>`, compares the stored `password` in the browser, and creates an expiring browser session. Firebase Authentication accounts and the account-migration script are not used by this login flow.
 
-Do not keep Realtime Database rules like this:
+**Important:** this is a compatibility choice, not secure authentication. A browser-side session can be forged, and storing plaintext passwords in Realtime Database is unsafe. Do not use this method for sensitive/private records in production.
 
-```json
-{
-  "rules": {
-    ".read": true,
-    ".write": true
-  }
-}
-```
+## Database rules compatibility warning
 
-The safest production setup is Firebase Authentication or Supabase Auth, then database rules that verify the authenticated user's role on the server side.
+The Phase 4 `database.rules.json` file is written for Firebase Authentication and trusted `authUsers/<UID>` mappings. It will block the unauthenticated legacy login request. **Do not deploy those rules while using legacy login.**
 
-## Recommended future rule model
+Making the legacy login work with unauthenticated database reads requires loosening Realtime Database rules. That can expose student records and plaintext passwords to anyone who can access the database. Do not solve the login issue by enabling public read access to the whole `globalStudentDB` tree.
 
-- Students can read only their own `globalStudentDB/<regNo>` record.
-- Students can create forum posts and answers as themselves.
-- Admin can read/write all student records and delete forum content.
-- Passwords should not be stored in `globalStudentDB`; use Firebase Auth password handling instead.
+## Recommended secure production path
 
-## What was hardened in this source
+1. Move passwords out of `globalStudentDB` and use Firebase Authentication.
+2. Provision student accounts through an administrator-controlled process; no student self-signup or invitation-code activation.
+3. Store each user's registration number and role in a trusted server-managed mapping/custom claim.
+4. Enforce per-student reads and admin-only writes with Realtime Database rules.
+5. Test rules with unauthenticated, student A, student B and admin identities.
+6. Protect private photos with Storage rules or another server-enforced access control.
 
-- Private pages now use a shared `CSAuth.requireAuth()` guard.
-- Sessions expire after 8 hours and use `sessionStorage` first.
-- Forum rendering no longer injects user text through `innerHTML`.
-- Dashboard task and grade rendering no longer injects database text through `innerHTML`.
-- Admin task actions are checked again before writing.
-- Login has basic format validation and rate limiting.
-- Vercel security headers were added.
+Static files on Vercel are still directly accessible by URL unless protected separately. Frontend login gates alone do not make HTML files private.
