@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <a class="event-card-flat" href="events.html#website-launch"><small>31 MAR 2026 · SMART ROOM</small><h3>WEBSITE LAUNCH</h3><p>Official department website launch and student portal reveal.</p></a>
           <a class="event-card-flat" href="events.html#buildify"><small>06 OCT 2026 · SMART ROOM</small><h3>BUILDIFY</h3><p>2-hour PPT & Presentation Design Workshop using AI.</p></a>
           <a class="event-card-flat" href="events.html#coordinators"><small>STUDENT TEAM</small><h3>COORDINATORS</h3><p>Ajmal NT, Muhammed Aflah A, Shelshal Jubin KC, Muhammed Shaheer.</p></a>
-          <a class="event-card-flat" href="events.html#thanks"><small>SPECIAL THANKS</small><h3>FACULTY SUPPORT</h3><p>Principal, Seetha Miss, Rekha Miss and the faculty team.</p></a>
+          <a class="event-card-flat" href="events.html#thanks"><small>SPECIAL THANKS</small><h3>FACULTY SUPPORT</h3><p>Principal, Seetha Miss, Suhani Miss and the faculty team.</p></a>
         </div>
       </div>`;
       
