@@ -1,35 +1,12 @@
-# Firebase security notes
+# Firebase security: required before treating student cards as private
 
-This project is now hardened on the frontend, but browser-only code cannot fully protect a database if Firebase Realtime Database rules are open.
+The Phase 4 page adds a login gate and limits its interface to the signed-in student's record, with an admin-only editing interface. **This is not sufficient to secure student records by itself.** The current site uses a custom browser-side session and a database password lookup. A visitor can alter browser storage or call the Realtime Database directly if its rules allow it.
 
-## Important
+Before publishing student photos, ages, registration numbers or other personal data:
+1. Migrate sign-in to Firebase Authentication (email/password or another supported provider); do not store plaintext passwords under `globalStudentDB`.
+2. Store each user's immutable registration number and role in trusted Firebase Authentication custom claims (set only by a trusted Admin SDK environment), or use a server-verified role mapping.
+3. Require authenticated requests in Realtime Database rules. Students may read only `globalStudentDB/<their-reg-number>`; only trusted admins may read/update all student records. Deny public reads and writes by default.
+4. Protect any uploaded photos with Firebase Storage rules that enforce the same identity/role policy. Avoid public image URLs for private student photos.
+5. Test rules using the Firebase Emulator or Rules Playground with unauthenticated, student A, student B and admin identities.
 
-Do not keep Realtime Database rules like this:
-
-```json
-{
-  "rules": {
-    ".read": true,
-    ".write": true
-  }
-}
-```
-
-The safest production setup is Firebase Authentication or Supabase Auth, then database rules that verify the authenticated user's role on the server side.
-
-## Recommended future rule model
-
-- Students can read only their own `globalStudentDB/<regNo>` record.
-- Students can create forum posts and answers as themselves.
-- Admin can read/write all student records and delete forum content.
-- Passwords should not be stored in `globalStudentDB`; use Firebase Auth password handling instead.
-
-## What was hardened in this source
-
-- Private pages now use a shared `CSAuth.requireAuth()` guard.
-- Sessions expire after 8 hours and use `sessionStorage` first.
-- Forum rendering no longer injects user text through `innerHTML`.
-- Dashboard task and grade rendering no longer injects database text through `innerHTML`.
-- Admin task actions are checked again before writing.
-- Login has basic format validation and rate limiting.
-- Vercel security headers were added.
+The current custom login flow is retained for compatibility in this visual/feature pass. Do not represent the My Card feature as production-secure until the server-enforced rules and Firebase Authentication migration above are complete. Static files and direct asset URLs also remain public unless separately protected.
