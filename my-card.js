@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function showProfile(data,id){
   data=data||{}; const name=safe(data.name||session.name||'Student',100);
   set('card-name',name);set('card-reg',id);set('card-age',data.age);set('card-semester',data.semester);
-  set('card-programme',data.programme||'B.Sc. Computer Science');set('card-role',data.role||'Student');
+  set('card-programme',data.programme||'B.Sc. Computer Science');set('card-role',data.role||'Student');set('card-sgpa',Number.isFinite(Number(data.sgpa))&&data.sgpa!==undefined?Number(data.sgpa).toFixed(3):'Not added');set('card-attendance',data.attendance!==undefined?String(data.attendance)+'%':'Not added');set('card-extra',data.additionalDetails||'Not added');
   const img=$('card-photo'),fallback=$('card-photo-fallback'),url=String(data.photoURL||data.photoUrl||'').trim();
   if(url && /^https:\/\//i.test(url)){img.src=url;img.hidden=false;fallback.hidden=true;img.onerror=()=>{img.hidden=true;fallback.hidden=false;};}
   else {img.removeAttribute('src');img.hidden=true;fallback.hidden=false;fallback.textContent=name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();}
