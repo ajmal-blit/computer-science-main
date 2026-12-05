@@ -1,12 +1,10 @@
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
-
   const loginForm = document.getElementById('loginForm');
-  const setupForm = document.getElementById('setupForm');
-  const toggleSetup = document.getElementById('toggleSetup');
   const submitBtn = document.getElementById('submitBtn');
-  const setupBtn = document.getElementById('setupBtn');
   const errorMessage = document.getElementById('errorMessage');
+  const regInput = document.getElementById('regInput');
+  const passInput = document.getElementById('passInput');
 
   function showError(message) {
     if (!errorMessage) return;
@@ -18,104 +16,53 @@ document.addEventListener('DOMContentLoaded', () => {
     errorMessage.textContent = '';
     errorMessage.style.display = 'none';
   }
-  function setBusy(button, busy, label) {
-    if (!button) return;
+  function setBusy(busy) {
+    if (!submitBtn) return;
     if (busy) {
-      button.dataset.originalText = button.textContent;
-      button.textContent = label;
-      button.disabled = true;
+      submitBtn.dataset.originalText = submitBtn.textContent;
+      submitBtn.textContent = 'Authenticating…';
+      submitBtn.disabled = true;
     } else {
-      button.textContent = button.dataset.originalText || button.textContent;
-      button.disabled = false;
+      submitBtn.textContent = submitBtn.dataset.originalText || 'Authenticate →';
+      submitBtn.disabled = false;
     }
   }
-  function firebaseMessage(error) {
+  function friendlyError(error) {
     const code = error && error.code;
-    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email') {
-      return 'The registration number or password is incorrect.';
-    }
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email') return 'The registration number or password is incorrect.';
     if (code === 'auth/too-many-requests') return 'Too many attempts. Wait a little before trying again.';
     if (code === 'auth/network-request-failed') return 'Connection failed. Check your internet and try again.';
-    if (code === 'auth/weak-password') return 'Choose a stronger password with at least 10 characters.';
-    if (code === 'auth/email-already-in-use') return 'An account already exists for this registration number. Sign in or complete activation with the same password and invitation code.';
-    return error && error.message ? error.message : 'Authentication failed. Please try again.';
-  }
-
-  if (toggleSetup && setupForm) {
-    toggleSetup.addEventListener('click', () => {
-      clearError();
-      setupForm.hidden = !setupForm.hidden;
-      toggleSetup.textContent = setupForm.hidden ? 'First time here? Activate your account' : 'Back to existing account login';
-    });
+    if (code === 'auth/user-disabled') return 'This account has been disabled. Contact the department administrator.';
+    if (code === 'auth/operation-not-allowed') return 'Firebase Email/Password sign-in is not enabled yet. Contact the administrator.';
+    if (error && error.message && /not linked|trusted profile|authUsers/i.test(error.message)) return 'Your Firebase account has not been linked to a student record. Contact the department administrator.';
+    return 'Sign-in failed. Check your details or contact the administrator.';
   }
 
   if (loginForm) {
     loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearError();
-      const regNo = CSAuth.normalizeRegNo(document.getElementById('regInput').value);
-      const password = document.getElementById('passInput').value || '';
+      const regNo = CSAuth.normalizeRegNo(regInput.value);
+      const password = passInput.value || '';
       if (!CSAuth.isValidRegNo(regNo) || password.length < 1 || password.length > 128) {
-        showError('Enter a valid registration number and password.');
+        showError('Enter your valid registration number and password.');
         return;
       }
-      setBusy(submitBtn, true, 'Authenticating…');
+      setBusy(true);
       try {
         const session = await CSAuth.signIn(regNo, password);
-        setBusy(submitBtn, false);
         submitBtn.textContent = 'Access granted';
-        window.location.replace(session.regNo === 'ADMIN' ? 'dashboard.html' : 'index.html');
+        window.location.replace(session.role === 'admin' ? 'dashboard.html' : 'index.html');
       } catch (error) {
         console.error('Firebase sign-in failed:', error);
-        showError(firebaseMessage(error));
-        setBusy(submitBtn, false);
-        const passwordInput = document.getElementById('passInput');
-        if (passwordInput) passwordInput.value = '';
-      }
-    });
-  }
-
-  if (setupForm) {
-    setupForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      clearError();
-      const regNo = CSAuth.normalizeRegNo(document.getElementById('setupRegInput').value);
-      const code = document.getElementById('inviteCodeInput').value || '';
-      const password = document.getElementById('newPassInput').value || '';
-      const confirmPassword = document.getElementById('confirmPassInput').value || '';
-      if (!CSAuth.isValidRegNo(regNo)) {
-        showError('Enter a valid registration number.');
-        return;
-      }
-      if (password.length < 10) {
-        showError('Create a password with at least 10 characters.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        showError('The passwords do not match.');
-        return;
-      }
-      setBusy(setupBtn, true, 'Activating…');
-      try {
-        const session = await CSAuth.enroll(regNo, code, password);
-        setupForm.reset();
-        setBusy(setupBtn, false);
-        setupBtn.textContent = 'Account activated';
-        window.location.replace(session.regNo === 'ADMIN' ? 'dashboard.html' : 'index.html');
-      } catch (error) {
-        console.error('Account activation failed:', error);
-        showError(firebaseMessage(error));
-        setBusy(setupBtn, false);
+        showError(friendlyError(error));
+        setBusy(false);
+        passInput.value = '';
       }
     });
   }
 
   const params = new URLSearchParams(window.location.search);
-  if (params.get('reason') === 'account-unlinked') {
-    showError('Your Firebase account is not linked to a student record. Use the one-time activation code or contact the administrator.');
-    if (setupForm) setupForm.hidden = false;
-    if (toggleSetup) toggleSetup.textContent = 'Back to existing account login';
-  } else if (params.get('reason') === 'account-check') {
-    showError('We could not validate your account record. Check your connection or contact the administrator.');
-  }
+  if (params.get('reason') === 'account-unlinked') showError('Your Firebase account is not linked to a student record. Contact the department administrator.');
+  if (params.get('reason') === 'account-check') showError('We could not validate your account. Check your connection or contact the administrator.');
 });
