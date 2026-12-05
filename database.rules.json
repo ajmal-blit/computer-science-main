@@ -1,20 +1,9 @@
 {
   "rules": {
-    "enrollmentCodes": {
-      "$regNo": {
-        ".write": "auth != null && root.child('authUsers').child(auth.uid).child('regNo').val() === $regNo && data.exists() && !newData.exists()"
-      }
-    },
-    "enrollmentClaimRequests": {
-      "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid && !root.child('authUsers').child(auth.uid).exists() && ((!data.exists() && newData.child('regNo').isString() && newData.child('code').isString() && newData.child('code').val().length >= 20 && root.child('enrollmentCodes').child(newData.child('regNo').val()).val() === newData.child('code').val() && auth.token.email === (newData.child('regNo').val().toLowerCase() + '@cs-database-42dd0.firebaseapp.com')) || (!newData.exists() && data.exists()))"
-      }
-    },
     "authUsers": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || root.child('authUsers').child(auth.uid).child('role').val() === 'admin')",
-        ".write": "auth != null && (root.child('authUsers').child(auth.uid).child('role').val() === 'admin' || (auth.uid === $uid && !data.exists() && root.child('enrollmentClaimRequests').child($uid).exists() && newData.child('regNo').val() === root.child('enrollmentClaimRequests').child($uid).child('regNo').val() && auth.token.email === (newData.child('regNo').val().toLowerCase() + '@cs-database-42dd0.firebaseapp.com') && newData.child('role').val() === (newData.child('regNo').val() === 'ADMIN' ? 'admin' : 'student')))"
+        ".write": "auth != null && root.child('authUsers').child(auth.uid).child('role').val() === 'admin'"
       }
     },
     "globalStudentDB": {
