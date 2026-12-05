@@ -133,48 +133,6 @@
     }
     return session;
   }
-  async function enroll(regNo, invitationCode, password) {
-    const normalized = normalizeRegNo(regNo);
-    if (!isValidRegNo(normalized)) throw new Error('Enter a valid registration number.');
-    if (!String(invitationCode || '').trim()) throw new Error('Enter the one-time invitation code issued by the department administrator.');
-    if (String(password || '').length < 10) throw new Error('Choose a password with at least 10 characters.');
-    const auth = initAuth();
-    const database = initFirebase();
-    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-    let user;
-    try {
-      const credential = await auth.createUserWithEmailAndPassword(loginEmail(normalized), String(password));
-      user = credential.user;
-    } catch (error) {
-      if (error.code !== 'auth/email-already-in-use') throw error;
-      const credential = await auth.signInWithEmailAndPassword(loginEmail(normalized), String(password));
-      user = credential.user;
-    }
-    const uid = user.uid;
-    try {
-      await database.ref('enrollmentClaimRequests/' + uid).set({
-        regNo: normalized,
-        code: String(invitationCode).trim()
-      });
-      await database.ref('authUsers/' + uid).set({
-        regNo: normalized,
-        name: normalized === 'ADMIN' ? 'Department Admin' : 'Student',
-        role: normalized === 'ADMIN' ? 'admin' : 'student',
-        createdAt: firebase.database.ServerValue.TIMESTAMP
-      });
-      try { await database.ref('enrollmentClaimRequests/' + uid).remove(); } catch (_) {}
-      try { await database.ref('enrollmentCodes/' + normalized).remove(); } catch (_) {}
-      sessionPromises.delete(uid);
-      const session = await readSessionForUser(user);
-      if (!session) throw new Error('Firebase accepted the account but did not return its trusted profile mapping. Ask the administrator to check database rules.');
-      return session;
-    } catch (error) {
-      console.error('First-time account activation failed:', error);
-      throw new Error(error.code === 'PERMISSION_DENIED'
-        ? 'Invitation code or account mapping was rejected. Check the code and ask the administrator to confirm the security rules.'
-        : (error.message || 'Account activation failed. Please try again.'));
-    }
-  }
   async function logout(redirect = true) {
     try { await initAuth().signOut(); } catch (error) { console.warn('Firebase sign-out:', error); }
     sessionCache = null;
@@ -193,7 +151,7 @@
   }
 
   window.CSAuth = Object.freeze({
-    firebaseConfig, loginEmail, signIn, enroll, getSession, getSessionAsync,
+    firebaseConfig, loginEmail, signIn, getSession, getSessionAsync,
     requireAuth, logout, initAuth, initFirebase, cleanText, normalizeRegNo,
     isValidRegNo, setText
   });
