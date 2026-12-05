@@ -33,9 +33,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (code === 'auth/too-many-requests') return 'Too many attempts. Wait a little before trying again.';
     if (code === 'auth/network-request-failed') return 'Connection failed. Check your internet and try again.';
     if (code === 'auth/user-disabled') return 'This account has been disabled. Contact the department administrator.';
-    if (code === 'auth/operation-not-allowed') return 'Firebase Email/Password sign-in is not enabled yet. Contact the administrator.';
-    if (error && error.message && /not linked|trusted profile|authUsers/i.test(error.message)) return 'Your Firebase account has not been linked to a student record. Contact the department administrator.';
-    return 'Sign-in failed. Check your details or contact the administrator.';
+    if (code === 'auth/operation-not-allowed') return 'Firebase Email/Password sign-in is not enabled. Enable it in Firebase Console → Authentication → Sign-in method.';
+    if (code === 'auth/unauthorized-domain') return 'This website domain is not authorised in Firebase. Add this site domain under Firebase Console → Authentication → Settings → Authorized domains.';
+    if (code === 'auth/invalid-api-key') return 'Firebase rejected the project API key. Check the Firebase project configuration.';
+    if (error && error.message && /not linked|trusted profile|authUsers/i.test(error.message)) return 'Your Firebase account exists but is not linked to a student record. An administrator must add its UID under authUsers.';
+    if (code === 'PERMISSION_DENIED' || code === 'database/permission-denied') return 'Firebase sign-in worked, but the database denied your account mapping. Check authUsers/<UID> and the Realtime Database rules.';
+    return 'Sign-in failed' + (code ? ' (' + code + ')' : '') + '. Check Firebase Authentication settings and the account mapping, then contact the administrator.';
   }
 
   if (loginForm) {
