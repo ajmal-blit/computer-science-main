@@ -41,3 +41,9 @@
  .student-id-visual { padding:2rem 1rem; }
  .profile-fields,.profile-editor-grid { grid-template-columns:1fr; }
 }
+
+html.auth-pending body { visibility: hidden !important; }
+.portal-setup-toggle { width:100%; margin-top:1rem; padding:.8rem 1rem; border:1px solid var(--color-border); border-radius:var(--radius); background:var(--color-white); color:var(--color-primary); font-weight:700; cursor:pointer; }
+.portal-setup-form { margin-top:1rem; padding:1.25rem; border:1px solid var(--color-border); border-radius:var(--radius); background:var(--color-bg); }
+.portal-setup-form[hidden] { display:none !important; }
+.profile-editor input[type=file] { padding:.55rem !important; }
