@@ -1,71 +1,89 @@
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
-  const loginForm = document.getElementById('loginForm');
-  const submitBtn = document.getElementById('submitBtn');
-  const errorMessage = document.getElementById('errorMessage');
+  const form = document.getElementById('loginForm');
+  const button = document.getElementById('submitBtn');
+  const errorBox = document.getElementById('errorMessage');
   const regInput = document.getElementById('regInput');
   const passInput = document.getElementById('passInput');
+  const FAIL_KEY = 'cs_login_failures';
+  const LOCK_KEY = 'cs_login_locked_until';
+  const MAX_FAILS = 5;
+  const LOCK_MS = 5 * 60 * 1000;
 
   function showError(message) {
-    if (!errorMessage) return;
-    errorMessage.textContent = message;
-    errorMessage.style.display = 'block';
+    if (!errorBox) return;
+    errorBox.textContent = message;
+    errorBox.style.display = 'block';
   }
   function clearError() {
-    if (!errorMessage) return;
-    errorMessage.textContent = '';
-    errorMessage.style.display = 'none';
+    if (!errorBox) return;
+    errorBox.textContent = '';
+    errorBox.style.display = 'none';
   }
   function setBusy(busy) {
-    if (!submitBtn) return;
+    if (!button) return;
     if (busy) {
-      submitBtn.dataset.originalText = submitBtn.textContent;
-      submitBtn.textContent = 'Authenticating…';
-      submitBtn.disabled = true;
+      button.dataset.originalText = button.textContent;
+      button.textContent = 'Authenticating…';
+      button.disabled = true;
     } else {
-      submitBtn.textContent = submitBtn.dataset.originalText || 'Authenticate →';
-      submitBtn.disabled = false;
+      button.textContent = button.dataset.originalText || 'Authenticate →';
+      button.disabled = false;
     }
   }
-  function friendlyError(error) {
-    const code = error && error.code;
-    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email') return 'The registration number or password is incorrect.';
-    if (code === 'auth/too-many-requests') return 'Too many attempts. Wait a little before trying again.';
-    if (code === 'auth/network-request-failed') return 'Connection failed. Check your internet and try again.';
-    if (code === 'auth/user-disabled') return 'This account has been disabled. Contact the department administrator.';
-    if (code === 'auth/operation-not-allowed') return 'Firebase Email/Password sign-in is not enabled. Enable it in Firebase Console → Authentication → Sign-in method.';
-    if (code === 'auth/unauthorized-domain') return 'This website domain is not authorised in Firebase. Add this site domain under Firebase Console → Authentication → Settings → Authorized domains.';
-    if (code === 'auth/invalid-api-key') return 'Firebase rejected the project API key. Check the Firebase project configuration.';
-    if (error && error.message && /not linked|trusted profile|authUsers/i.test(error.message)) return 'Your Firebase account exists but is not linked to a student record. An administrator must add its UID under authUsers.';
-    if (code === 'PERMISSION_DENIED' || code === 'database/permission-denied') return 'Firebase sign-in worked, but the database denied your account mapping. Check authUsers/<UID> and the Realtime Database rules.';
-    return 'Sign-in failed' + (code ? ' (' + code + ')' : '') + '. Check Firebase Authentication settings and the account mapping, then contact the administrator.';
+  function isLocked() {
+    try { return Number(sessionStorage.getItem(LOCK_KEY) || 0) > Date.now(); }
+    catch (_) { return false; }
   }
-
-  if (loginForm) {
-    loginForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      clearError();
-      const regNo = CSAuth.normalizeRegNo(regInput.value);
-      const password = passInput.value || '';
-      if (!CSAuth.isValidRegNo(regNo) || password.length < 1 || password.length > 128) {
-        showError('Enter your valid registration number and password.');
-        return;
-      }
-      setBusy(true);
-      try {
-        const session = await CSAuth.signIn(regNo, password);
-        submitBtn.textContent = 'Access granted';
-        window.location.replace(session.role === 'admin' ? 'dashboard.html' : 'index.html');
-      } catch (error) {
-        console.error('Firebase sign-in failed:', error);
-        showError(friendlyError(error));
-        setBusy(false);
-        passInput.value = '';
-      }
-    });
+  function recordFailure() {
+    try {
+      const count = Number(sessionStorage.getItem(FAIL_KEY) || 0) + 1;
+      if (count >= MAX_FAILS) {
+        sessionStorage.setItem(LOCK_KEY, String(Date.now() + LOCK_MS));
+        sessionStorage.setItem(FAIL_KEY, '0');
+      } else sessionStorage.setItem(FAIL_KEY, String(count));
+    } catch (_) {}
   }
-
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('reason') === 'account-unlinked') showError('Your Firebase account is not linked to a student record. Contact the department administrator.');
-  if (params.get('reason') === 'account-check') showError('We could not validate your account. Check your connection or contact the administrator.');
+  function clearFailures() {
+    try { sessionStorage.removeItem(FAIL_KEY); sessionStorage.removeItem(LOCK_KEY); } catch (_) {}
+  }
+  form?.addEventListener('submit', async event => {
+    event.preventDefault();
+    clearError();
+    if (isLocked()) {
+      showError('Too many failed attempts. Please wait a few minutes and try again.');
+      return;
+    }
+    const regNo = CSAuth.normalizeRegNo(regInput.value);
+    const password = String(passInput.value || '').trim();
+    if (!CSAuth.isValidRegNo(regNo) || password.length < 1 || password.length > 128) {
+      recordFailure();
+      showError('Enter a valid registration number and password.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const session = await CSAuth.signIn(regNo, password);
+      clearFailures();
+      button.textContent = 'Access granted';
+      window.location.replace(session.role === 'admin' ? 'dashboard.html' : 'index.html');
+    } catch (error) {
+      console.error('Legacy sign-in failed:', error);
+      recordFailure();
+      if (error?.code === 'PERMISSION_DENIED' || error?.code === 'database/permission-denied') {
+        showError('The database rules are blocking the old login check. An administrator must review Realtime Database read permissions.');
+      } else if (error?.code === 'auth/network-request-failed') {
+        showError('Connection failed. Check your internet connection and try again.');
+      } else if (error?.code === 'auth/invalid-login-credentials') {
+        showError('Invalid Registration Number or Password.');
+      } else {
+        showError('Unable to sign in. Check the database connection and try again.');
+      }
+      setBusy(false);
+      passInput.value = '';
+    }
+  });
+  [regInput, passInput].forEach(input => input?.addEventListener('input', clearError));
+  const params = new URLSearchParams(location.search);
+  if (params.get('reason') === 'login-required') showError('Please sign in to access this page.');
 });
