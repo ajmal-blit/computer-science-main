@@ -6,6 +6,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const session = window.CSAuth?.getSession?.() || null;
   const current = location.pathname.split('/').pop() || 'index.html';
   const admin = !!session && String(session.role || '').toLowerCase() === 'admin';
+  const authButton = header.querySelector('.login-pill,.logout-btn');
+  if (authButton) {
+    authButton.textContent = session ? 'Log Out' : 'Login';
+    authButton.onclick = () => session ? window.CSAuth.logout(true) : (location.href = 'login.html');
+  }
   const links = [
     ['Home','index.html'], ['Department','#faculties-section'], ['Resources','resources.html'],
     ['Events','events.html'], ['Portals','insights.html'], ['My Card','my-card.html']
