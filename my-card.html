@@ -39,7 +39,9 @@
  <label>Full name<input id="edit-name" class="admin-input" maxlength="100"></label>
  <label>Age<input id="edit-age" class="admin-input" type="number" min="1" max="100"></label>
  <label>Semester<input id="edit-semester" class="admin-input" type="number" min="1" max="12"></label>
- <label>Photo URL<input id="edit-photo" class="admin-input" type="url" placeholder="https://…"></label>
+ <label>SGPA<input id="edit-sgpa" class="admin-input" type="number" min="0" max="10" step="0.001"></label>
+ <label>Attendance (%)<input id="edit-attendance" class="admin-input" type="number" min="0" max="100" step="0.1"></label>
+ <label>Profile photo<input id="edit-photo" class="admin-input" type="file" accept="image/png,image/jpeg,image/webp"></label>
  <label>Programme<input id="edit-programme" class="admin-input" maxlength="100"></label>
  <label>Additional details<input id="edit-extra" class="admin-input" maxlength="250" placeholder="Optional"></label>
  </div><button id="save-card" class="admin-btn" type="button">SAVE STUDENT CARD</button><p id="card-status" class="profile-status" role="status"></p>
