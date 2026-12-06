@@ -1,4 +1,4 @@
-/* Shared navigation refinement. Uses Firebase identity; the existing palette is preserved. */
+/* Shared navigation refinement. Preserves the legacy session flow and existing palette. */
 document.addEventListener('DOMContentLoaded', async () => {
   const nav = document.querySelector('.site-nav');
   const header = document.querySelector('.masthead');
