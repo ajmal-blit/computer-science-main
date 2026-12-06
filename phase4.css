@@ -58,3 +58,6 @@ html.auth-pending body { visibility: hidden !important; }
 @media(max-width:520px) { .brand-mark-img { width:38px; height:38px; flex-basis:38px; } .brand-copy small { font-size:.53rem; letter-spacing:.04em; } }
 
 .btn-download.is-disabled { display:inline-flex; align-items:center; justify-content:center; cursor:not-allowed; opacity:.62; text-decoration:none; pointer-events:none; }
+
+.brand-logo-lockup { display:block; width:clamp(170px,20vw,238px); max-height:84px; height:auto; object-fit:contain; border-radius:5px; }
+@media(max-width:520px) { .brand-logo-lockup { width:clamp(148px,48vw,190px); max-height:68px; } }
