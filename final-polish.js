@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Add labels to SGPA table cells if a browser drops them during dynamic render.
   function labelInsightRows(){
-    const labels = ['Rank','Name','Reg No','SGPA'];
+    const labels = ['Rank','Name','SGPA'];
     document.querySelectorAll('.sgpa-table tbody tr').forEach(row => {
       row.querySelectorAll('td').forEach((td, i) => {
         if (!td.getAttribute('data-label')) td.setAttribute('data-label', labels[i] || 'Info');
