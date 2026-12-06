@@ -1,5 +1,5 @@
 /* CS Department Portal Service Worker v1.0 */
-const CACHE_NAME = 'csdept-portal-cache-v1';
+const CACHE_NAME = 'csdept-portal-cache-v2';
 
 const STATIC_PRECACHE = [
   './',
