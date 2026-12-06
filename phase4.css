@@ -47,3 +47,14 @@ html.auth-pending body { visibility: hidden !important; }
 .portal-setup-form { margin-top:1rem; padding:1.25rem; border:1px solid var(--color-border); border-radius:var(--radius); background:var(--color-bg); }
 .portal-setup-form[hidden] { display:none !important; }
 .profile-editor input[type=file] { padding:.55rem !important; }
+
+
+/* Refreshed department identity */
+.brand { display:flex !important; flex-direction:row !important; align-items:center !important; gap:.72rem !important; min-width:0; text-decoration:none; }
+.brand-mark-img { display:block; width:46px; height:46px; flex:0 0 46px; object-fit:contain; border-radius:10px; }
+.brand-copy { display:flex; flex-direction:column; min-width:0; gap:2px; }
+.brand-copy strong { color:var(--color-primary); font-family:var(--font-heading); font-size:clamp(1.05rem,1.8vw,1.42rem); line-height:1.05; font-weight:800; }
+.brand-copy small { color:var(--color-text-muted); font-family:var(--font-body); font-size:.62rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; line-height:1.2; }
+@media(max-width:520px) { .brand-mark-img { width:38px; height:38px; flex-basis:38px; } .brand-copy small { font-size:.53rem; letter-spacing:.04em; } }
+
+.btn-download.is-disabled { display:inline-flex; align-items:center; justify-content:center; cursor:not-allowed; opacity:.62; text-decoration:none; pointer-events:none; }
