@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   deptBtn.textContent = 'Department';
   const deptMenu = document.createElement('div');
   deptMenu.className = 'nav-dropdown-menu';
-  [['About','index.html#about-section'],['Faculty','index.html#faculties-section'],['Department Overview','index.html#students-section']].forEach(([label,href]) => deptMenu.appendChild(makeLink(label,href)));
+  [['About','index.html#about-section'],['Faculty Board (8)','index.html#faculties-section'],['Seetha Miss · HOD','index.html#faculties-section'],['Suhani Miss · DBMS','index.html#faculties-section'],['Varna Miss · CN','index.html#faculties-section'],['Hiba Miss · Python','index.html#faculties-section'],['Yoonus Sir · Arabic','index.html#faculties-section'],['Visalakshi Miss · Malayalam','index.html#faculties-section'],['Shahul Sir · English','index.html#faculties-section'],['Shaheen Sir · English','index.html#faculties-section'],['Student Community','index.html#students-section']].forEach(([label,href]) => deptMenu.appendChild(makeLink(label,href)));
   dept.append(deptBtn,deptMenu);
   nav.appendChild(dept);
 
