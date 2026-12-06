@@ -8,9 +8,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const sortSelect = document.getElementById('sortSelect');
   const status = document.getElementById('insights-status');
   const tabs = Array.from(document.querySelectorAll('.semester-tab'));
+  const isAdmin = String(session.role || '').toLowerCase() === 'admin';
   let activeSemester = 2;
   let allRows = [];
   let filteredRows = [];
+  let publishedData = {};
 
   function make(tag, className, text) {
     const node = document.createElement(tag);
@@ -21,8 +23,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   function dataRows(value) {
     if (!value) return [];
     const rows = Array.isArray(value) ? value : Object.keys(value).sort((a,b) => Number(a)-Number(b)).map(key => value[key]);
-    return rows.filter(row => row && typeof row.name === 'string' && Number.isFinite(Number(row.sgpa)))
-      .map(row => ({ name: CSAuth.cleanText(row.name, 100), sgpa: Math.max(0, Math.min(10, Number(row.sgpa))) }));
+    return rows.filter(row => row && typeof row.name === 'string')
+      .map(row => {
+        const raw = row.sgpa;
+        const hasMark = raw !== null && raw !== undefined && raw !== '' && Number.isFinite(Number(raw));
+        return {
+          name: CSAuth.cleanText(row.name, 100),
+          sgpa: hasMark ? Math.max(0, Math.min(10, Number(raw))) : null
+        };
+      });
   }
   function showStatus(message) {
     if (status) status.textContent = message || '';
@@ -31,7 +40,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     tbody.replaceChildren();
     if (!rows.length) {
       const tr = document.createElement('tr');
-      const td = make('td', '', 'No results have been published for this semester yet.');
+      const td = make('td', '', 'No student records are available for this semester yet.');
       td.colSpan = 3;
       td.style.textAlign = 'center';
       td.style.padding = '2rem';
@@ -43,10 +52,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       const tr = document.createElement('tr');
       const rank = make('td', '', '');
       rank.dataset.label = 'Rank';
-      const badge = make('span', 'rank-badge', '#' + (index + 1));
+      const badge = make('span', 'rank-badge', student.sgpa === null ? '—' : '#' + (index + 1));
       badge.style.padding = '6px 12px';
       badge.style.fontWeight = 'bold';
-      badge.style.background = index === 0 ? 'var(--red)' : (index === 1 ? 'var(--ink)' : 'var(--muted)');
+      badge.style.background = student.sgpa === null ? 'var(--muted)' : (index === 0 ? 'var(--red)' : (index === 1 ? 'var(--ink)' : 'var(--muted)'));
       rank.appendChild(badge);
 
       const name = make('td', '', student.name);
@@ -55,35 +64,38 @@ document.addEventListener('DOMContentLoaded', async () => {
       const progress = make('td', '', '');
       progress.dataset.label = 'SGPA Progress';
       const cell = make('div', 'sgpa-cell', '');
-      const value = make('span', 'sgpa-value', student.sgpa.toFixed(3));
-      const bar = make('div', 'sgpa-bar-wrap', '');
-      const fill = make('div', 'sgpa-bar-fill', '');
-      fill.style.width = (student.sgpa * 10) + '%';
-      bar.appendChild(fill);
-      cell.append(value, bar);
+      const value = make('span', 'sgpa-value', student.sgpa === null ? 'Pending' : student.sgpa.toFixed(3));
+      cell.appendChild(value);
+      if (student.sgpa !== null) {
+        const bar = make('div', 'sgpa-bar-wrap', '');
+        const fill = make('div', 'sgpa-bar-fill', '');
+        fill.style.width = (student.sgpa * 10) + '%';
+        bar.appendChild(fill);
+        cell.appendChild(bar);
+      }
       progress.appendChild(cell);
       tr.append(rank, name, progress);
       tbody.appendChild(tr);
     });
   }
   function updateStats() {
-    const count = allRows.length;
-    const total = allRows.reduce((sum, row) => sum + row.sgpa, 0);
-    const top = allRows.length ? Math.max(...allRows.map(row => row.sgpa)) : 0;
+    const marked = allRows.filter(row => row.sgpa !== null);
+    const total = marked.reduce((sum, row) => sum + row.sgpa, 0);
+    const top = marked.length ? Math.max(...marked.map(row => row.sgpa)) : null;
     const totalNode = document.getElementById('total-students-stat');
     const avgNode = document.getElementById('batch-avg-stat');
     const topNode = document.getElementById(activeSemester === 1 ? 'top-first-stat' : 'top-second-stat');
-    if (totalNode) totalNode.textContent = String(count);
-    if (avgNode) avgNode.textContent = count ? (total / count).toFixed(3) : '—';
-    if (topNode) topNode.textContent = count ? top.toFixed(3) : '—';
+    if (totalNode) totalNode.textContent = String(allRows.length);
+    if (avgNode) avgNode.textContent = marked.length ? (total / marked.length).toFixed(3) : '—';
+    if (topNode) topNode.textContent = top === null ? '—' : top.toFixed(3);
   }
   function applyFilterSort() {
     const query = String(searchInput?.value || '').trim().toLowerCase();
     const sort = sortSelect?.value || 'desc';
     filteredRows = allRows.filter(row => row.name.toLowerCase().includes(query));
-    if (sort === 'asc') filteredRows.sort((a,b) => a.sgpa - b.sgpa || a.name.localeCompare(b.name));
+    if (sort === 'asc') filteredRows.sort((a,b) => (a.sgpa ?? Infinity) - (b.sgpa ?? Infinity) || a.name.localeCompare(b.name));
     else if (sort === 'name_asc') filteredRows.sort((a,b) => a.name.localeCompare(b.name));
-    else filteredRows.sort((a,b) => b.sgpa - a.sgpa || a.name.localeCompare(b.name));
+    else filteredRows.sort((a,b) => (b.sgpa ?? -Infinity) - (a.sgpa ?? -Infinity) || a.name.localeCompare(b.name));
     render(filteredRows);
   }
   function setSemester(semester) {
@@ -97,22 +109,80 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (title) title.textContent = 'Semester ' + semester + ' Insights.';
     const coverKicker = document.querySelector('.page-cover .cover-kicker');
     if (coverKicker) coverKicker.textContent = 'Semester ' + semester + ' · Batch Performance';
-    allRows = dataRows(window.__insightsData?.['semester' + semester]);
+    allRows = dataRows(publishedData['semester' + semester]);
     updateStats();
     applyFilterSort();
-    showStatus(allRows.length ? 'Showing authenticated batch results. Registration numbers are not displayed.' : 'No published data for Semester ' + semester + ' yet.');
+    const pending = allRows.filter(row => row.sgpa === null).length;
+    showStatus(allRows.length
+      ? (pending ? 'Showing ' + (allRows.length - pending) + ' published result(s); ' + pending + ' student result(s) pending.' : 'Showing published batch results. Registration numbers are not displayed.')
+      : 'No student records have been published for Semester ' + semester + ' yet.');
   }
 
   try {
-    const snapshot = await CSAuth.initFirebase().ref('publicStudentInsights').once('value');
-    window.__insightsData = snapshot.val() || {};
-    tabs.forEach(tab => tab.addEventListener('click', () => setSemester(Number(tab.dataset.semester))));
-    if (searchInput) searchInput.addEventListener('input', applyFilterSort);
-    if (sortSelect) sortSelect.addEventListener('change', applyFilterSort);
-    setSemester(2);
+    const db = CSAuth.initFirebase();
+    if (isAdmin) {
+      const [studentSnapshot, publishedSnapshot] = await Promise.all([
+        db.ref('globalStudentDB').once('value'),
+        db.ref('publicStudentInsights').once('value').catch(() => null)
+      ]);
+      const records = studentSnapshot.val() || {};
+      publishedData = (publishedSnapshot && publishedSnapshot.val()) || {};
+      const students = Object.keys(records)
+        .filter(regNo => regNo !== 'ADMIN' && records[regNo] && typeof records[regNo].name === 'string')
+        .map(regNo => ({ name: CSAuth.cleanText(records[regNo].name, 100), sgpa: records[regNo].sgpa }))
+        .sort((a,b) => a.name.localeCompare(b.name));
+
+      // Semester 2 uses each student's existing sgpa field.
+      publishedData.semester2 = students.map(student => ({
+        name: student.name,
+        sgpa: student.sgpa !== null && student.sgpa !== undefined && student.sgpa !== '' && Number.isFinite(Number(student.sgpa))
+          ? Number(student.sgpa) : null
+      }));
+
+      // Semester 1 remains explicitly pending unless actual values were already published.
+      const oldSemester1 = dataRows(publishedData.semester1);
+      const oldByName = new Map(oldSemester1.map(row => [row.name.toLowerCase(), row.sgpa]));
+      publishedData.semester1 = students.map(student => ({
+        name: student.name,
+        sgpa: oldByName.has(student.name.toLowerCase()) ? oldByName.get(student.name.toLowerCase()) : null
+      }));
+
+      const publishButton = make('button', 'login-pill', 'Publish / Update Results');
+      publishButton.type = 'button';
+      publishButton.style.margin = '0 0 1rem';
+      publishButton.addEventListener('click', async () => {
+        publishButton.disabled = true;
+        showStatus('Publishing sanitized student names and SGPA values…');
+        try {
+          await db.ref('publicStudentInsights').update({
+            semester1: publishedData.semester1,
+            semester2: publishedData.semester2
+          });
+          showStatus('Results published. Semester 2 uses existing SGPA values; Semester 1 remains Pending until you enter actual results.');
+        } catch (error) {
+          console.error('Insights publish failed:', error);
+          showStatus('Could not publish results. Firebase database rules denied the write or the connection failed. Check the browser console and database rules.');
+        } finally {
+          publishButton.disabled = false;
+        }
+      });
+      status?.parentNode?.insertBefore(publishButton, status);
+      tabs.forEach(tab => tab.addEventListener('click', () => setSemester(Number(tab.dataset.semester))));
+      if (searchInput) searchInput.addEventListener('input', applyFilterSort);
+      if (sortSelect) sortSelect.addEventListener('change', applyFilterSort);
+      setSemester(2);
+      showStatus('Admin preview: Semester 2 is mapped from existing student SGPA. Click “Publish / Update Results” to make the sanitized leaderboard available to students.');
+    } else {
+      const snapshot = await db.ref('publicStudentInsights').once('value');
+      publishedData = snapshot.val() || {};
+      tabs.forEach(tab => tab.addEventListener('click', () => setSemester(Number(tab.dataset.semester))));
+      if (searchInput) searchInput.addEventListener('input', applyFilterSort);
+      if (sortSelect) sortSelect.addEventListener('change', applyFilterSort);
+      setSemester(2);
+    }
   } catch (error) {
     console.error('Insights data could not be loaded:', error);
-    showStatus('Unable to load results. Confirm you are signed in and the administrator has published the semester data.');
+    showStatus('Unable to load results. Check your database connection and permissions. An administrator may need to publish the semester data.');
     render([]);
   }
 });
