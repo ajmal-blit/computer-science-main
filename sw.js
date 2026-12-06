@@ -1,5 +1,5 @@
 /* CS Department Portal Service Worker v1.0 */
-const CACHE_NAME = 'csdept-portal-cache-v4';
+const CACHE_NAME = 'csdept-portal-cache-v5';
 
 const STATIC_PRECACHE = [
   './',
@@ -25,6 +25,7 @@ const STATIC_PRECACHE = [
   './assets/icon.svg',
   './assets/cs-dept-icon.svg',
   './assets/cs-dept-logo.svg',
+  './assets/apple-touch-icon.png',
   './assets/about-us.jpeg'
 ];
 
