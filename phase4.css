@@ -56,3 +56,5 @@ html.auth-pending body { visibility: hidden !important; }
 .brand-copy strong { color:var(--color-primary); font-family:var(--font-heading); font-size:clamp(1.05rem,1.8vw,1.42rem); line-height:1.05; font-weight:800; }
 .brand-copy small { color:var(--color-text-muted); font-family:var(--font-body); font-size:.62rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; line-height:1.2; }
 @media(max-width:520px) { .brand-mark-img { width:38px; height:38px; flex-basis:38px; } .brand-copy small { font-size:.53rem; letter-spacing:.04em; } }
+
+.btn-download.is-disabled { display:inline-flex; align-items:center; justify-content:center; cursor:not-allowed; opacity:.62; text-decoration:none; pointer-events:none; }
