@@ -2201,3 +2201,15 @@ body {
     text-align: center !important;
   }
 }
+
+/* Keep the fixed mobile rail clear of the home indicator and reserve enough
+   scroll room for the rail, its offset, and shadow after the page footer. */
+@media (max-width: 768px) {
+  .bottom-nav {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
