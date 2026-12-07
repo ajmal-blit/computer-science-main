@@ -1,5 +1,5 @@
 /* CS Department Portal Service Worker v1.0 */
-const CACHE_NAME = 'csdept-portal-cache-v6';
+const CACHE_NAME = 'csdept-portal-cache-v7';
 
 const STATIC_PRECACHE = [
   './',
@@ -17,6 +17,7 @@ const STATIC_PRECACHE = [
   './style.css',
   './cjp-exact.js',
   './final-polish.js',
+  './nav-upgrade.js',
   './security.js',
   './student-data.js',
   './manifest.json',
