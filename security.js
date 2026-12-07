@@ -1,9 +1,11 @@
-/* Registration-number login backed by Firebase Authentication and trusted
-   authUsers mappings. Private database access remains governed by Firebase rules. */
+/* Legacy registration-number/password login with expiring browser session.
+   This preserves the original login flow; it is not server-verified authentication. */
 (function () {
   'use strict';
+  const SESSION_KEY = 'cs_session_v2';
+  const MAX_SESSION_AGE_MS = 8 * 60 * 60 * 1000;
   const firebaseConfig = Object.freeze({
-    apiKey: 'AIzaSyDz7PWo4HvbObyhYXhXNqi2Cr5uwjBdwJY',
+    apiKey: 'AIzaSyDz7PWoH4vbObyhYXhXNqi2Cr5uwjBdwJY',
     authDomain: 'cs-database-42dd0.firebaseapp.com',
     databaseURL: 'https://cs-database-42dd0-default-rtdb.asia-southeast1.firebasedatabase.app',
     projectId: 'cs-database-42dd0',
@@ -11,13 +13,8 @@
     messagingSenderId: '265634068059',
     appId: '1:265634068059:web:4437f49f445c18d574717e'
   });
-  const EMAIL_DOMAIN = 'cs-database-42dd0.firebaseapp.com';
-  let cachedSession = null;
-  let sessionPromise = null;
-
-  function normalizeRegNo(value) {
-    return String(value || '').replace(/\s+/g, '').toUpperCase();
-  }
+  function now() { return Date.now(); }
+  function normalizeRegNo(value) { return String(value || '').replace(/\s+/g, '').toUpperCase(); }
   function cleanText(value, maxLen = 120) {
     return String(value || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
   }
@@ -26,108 +23,83 @@
     return reg === 'ADMIN' || /^GVAZSCS\d{3}$/.test(reg);
   }
   function initFirebase() {
-    if (!window.firebase || !firebase.auth) throw new Error('Firebase Authentication SDK is not loaded.');
+    if (!window.firebase) throw new Error('Firebase SDK is not loaded.');
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     return firebase.database();
   }
-  function authClient() {
-    initFirebase();
-    return firebase.auth();
-  }
-  function waitForUser(auth) {
-    return new Promise((resolve, reject) => {
-      let unsubscribe = () => {};
-      unsubscribe = auth.onAuthStateChanged(
-        user => { unsubscribe(); resolve(user); },
-        error => { unsubscribe(); reject(error); }
-      );
-    });
-  }
-  function clearLegacySession() {
+  function createSession(user) {
+    const regNo = normalizeRegNo(user.regNo);
+    const name = cleanText(user.name || regNo || 'Student', 100);
+    const role = cleanText(user.role || (regNo === 'ADMIN' ? 'admin' : 'student'), 20).toLowerCase();
+    const issuedAt = now();
+    const session = { regNo, name, role, issuedAt, expiresAt: issuedAt + MAX_SESSION_AGE_MS };
     try {
-      ['isLoggedIn', 'loggedUserName', 'loggedUserReg', 'cs_session_expires'].forEach(key => localStorage.removeItem(key));
-    } catch (error) {
-      console.warn('Could not clear obsolete session storage:', error);
-    }
-  }
-  async function sessionForUser(user) {
-    if (!user) {
-      cachedSession = null;
-      return null;
-    }
-    if (cachedSession && cachedSession.uid === user.uid) return cachedSession;
-
-    const snapshot = await initFirebase().ref('authUsers/' + user.uid).once('value');
-    const mapping = snapshot.val();
-    const regNo = normalizeRegNo(mapping && mapping.regNo);
-    const role = String(mapping && mapping.role || '').trim().toLowerCase();
-    if (!isValidRegNo(regNo) || !['admin', 'student', 'teacher'].includes(role)) {
-      await authClient().signOut();
-      cachedSession = null;
-      const error = new Error('This account is not mapped to an active department profile.');
-      error.code = 'auth/invalid-user-mapping';
-      throw error;
-    }
-
-    cachedSession = Object.freeze({
-      uid: user.uid,
-      regNo,
-      name: cleanText(mapping.name || regNo, 100),
-      role
-    });
-    clearLegacySession();
-    return cachedSession;
-  }
-  async function getSessionAsync() {
-    if (!sessionPromise) {
-      sessionPromise = (async () => {
-        const auth = authClient();
-        const user = auth.currentUser || await waitForUser(auth);
-        return sessionForUser(user);
-      })().finally(() => { sessionPromise = null; });
-    }
-    return sessionPromise;
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('loggedUserName', name);
+      localStorage.setItem('loggedUserReg', regNo);
+      localStorage.setItem('cs_session_expires', String(session.expiresAt));
+    } catch (error) { console.warn('Session storage unavailable:', error); }
+    return session;
   }
   function getSession() {
-    return cachedSession;
-  }
-  async function requireAuth(options = {}) {
     try {
-      const session = await getSessionAsync();
-      if (!session && options.redirect !== false) window.location.replace('login.html?reason=login-required');
+      let raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw && localStorage.getItem('isLoggedIn') === 'true') {
+        const expiresAt = Number(localStorage.getItem('cs_session_expires') || 0);
+        const regNo = normalizeRegNo(localStorage.getItem('loggedUserReg'));
+        if (expiresAt > now() && isValidRegNo(regNo)) {
+          raw = JSON.stringify({
+            regNo, name: cleanText(localStorage.getItem('loggedUserName') || regNo, 100),
+            role: regNo === 'ADMIN' ? 'admin' : 'student',
+            issuedAt: expiresAt - MAX_SESSION_AGE_MS, expiresAt
+          });
+          sessionStorage.setItem(SESSION_KEY, raw);
+        }
+      }
+      if (!raw) return null;
+      const session = JSON.parse(raw);
+      if (!session || !isValidRegNo(session.regNo) || Number(session.expiresAt) <= now()) {
+        logout(false); return null;
+      }
       return session;
-    } finally {
-      if (document.documentElement.classList.contains('auth-pending')) document.documentElement.classList.remove('auth-pending');
-    }
+    } catch (_) { return null; }
+  }
+  async function getSessionAsync() { return getSession(); }
+  async function requireAuth(options = {}) {
+    const session = getSession();
+    if (!session && options.redirect !== false) window.location.replace('login.html?reason=login-required');
+    if (document.documentElement.classList.contains('auth-pending')) document.documentElement.classList.remove('auth-pending');
+    return session;
   }
   async function signIn(regNo, password) {
     const reg = normalizeRegNo(regNo);
     if (!isValidRegNo(reg)) throw new Error('Invalid registration number.');
-    const auth = authClient();
-    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    const alias = (reg === 'ADMIN' ? 'admin' : reg.toLowerCase()) + '@' + EMAIL_DOMAIN;
-    const credential = await auth.signInWithEmailAndPassword(alias, String(password || ''));
-    const session = await sessionForUser(credential.user);
-    if (!session || session.regNo !== reg) {
-      await auth.signOut();
-      cachedSession = null;
-      const error = new Error('The signed-in account does not match that registration number.');
-      error.code = 'auth/registration-mismatch';
+    const db = initFirebase();
+    // Read only the credential and identity fields needed for sign-in.
+    const snap = await db.ref('globalStudentDB/' + reg).once('value');
+    const record = snap.val();
+    if (!record || String(record.password || '') !== String(password || '')) {
+      const error = new Error('Invalid Registration Number or Password.');
+      error.code = 'auth/invalid-login-credentials';
       throw error;
     }
-    return session;
+    return createSession({
+      regNo: reg,
+      name: record.name || reg,
+      role: record.role || (reg === 'ADMIN' ? 'admin' : 'student')
+    });
   }
-  async function logout(redirect = true) {
-    cachedSession = null;
-    await authClient().signOut();
-    clearLegacySession();
+  function logout(redirect = true) {
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+      ['isLoggedIn','loggedUserName','loggedUserReg','cs_session_expires'].forEach(key => localStorage.removeItem(key));
+    } catch (_) {}
     if (redirect) window.location.replace('login.html');
   }
-  function setText(element, value) {
-    if (element) element.textContent = cleanText(value, 500);
-  }
+  function setText(element, value) { if (element) element.textContent = cleanText(value, 500); }
   window.CSAuth = Object.freeze({
-    firebaseConfig, signIn, getSession, getSessionAsync, requireAuth, logout,
-    initFirebase, cleanText, normalizeRegNo, isValidRegNo, setText
+    firebaseConfig, createSession, signIn, getSession, getSessionAsync, requireAuth,
+    logout, initFirebase, cleanText, normalizeRegNo, isValidRegNo, setText
   });
 }());
