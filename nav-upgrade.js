@@ -69,9 +69,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // The home-page portal invitation is only useful before sign-in.
   if (current === 'index.html' && session) {
-    document.querySelectorAll('.section-head > a[href="login.html"], .community-portal-link').forEach(el => el.remove());
-    const panel = document.querySelector('.public-community-panel');
-    if (panel) panel.classList.add('is-session-active');
+    document.querySelectorAll('.section-head > a[href="login.html"], .public-community-panel').forEach(el => el.remove());
   }
 
   nav.querySelectorAll('.nav-dropdown-trigger').forEach(button => {
