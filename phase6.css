@@ -1,12 +1,12 @@
 /* Phase 6 — editorial design system: restrained colour, deliberate type, no visual gimmicks. */
 :root {
-  --p6-ink: #14251f;
-  --p6-green: #0f3b2e;
-  --p6-paper: #f6f4ed;
-  --p6-white: #fffefa;
-  --p6-line: #d9ddd4;
-  --p6-muted: #68746d;
-  --p6-red: #b84b3e;
+  --p6-ink: #1e293b;
+  --p6-green: #0a1e3d;
+  --p6-paper: #f8fafc;
+  --p6-white: #ffffff;
+  --p6-line: #cbd5e1;
+  --p6-muted: #475569;
+  --p6-red: #1a73e8;
 }
 .top-strip {
   height: 29px !important;
@@ -20,7 +20,7 @@
   letter-spacing: .095em !important;
 }
 .strip-track { gap: 2.2rem !important; }
-.strip-track span::before { color: #c9d5c9 !important; }
+.strip-track span::before { color: #bfdbfe !important; }
 .masthead, .site-header, .nav {
   position: sticky !important;
   top: 0 !important;
@@ -62,7 +62,7 @@
 .site-nav > a:hover, .site-nav > .nav-dropdown > .nav-dropdown-trigger:hover,
 .site-nav > a.active, .site-nav > .nav-dropdown > .nav-dropdown-trigger[aria-expanded="true"] {
   color: var(--p6-green) !important;
-  background: #e9eee8 !important;
+  background: #e8f0fe !important;
 }
 .site-nav > a.active { box-shadow: inset 0 -2px 0 var(--p6-green) !important; }
 .nav-dropdown { position: relative !important; display: inline-flex !important; }
@@ -110,7 +110,7 @@
   white-space: nowrap !important;
 }
 .nav-dropdown-menu a:hover, .nav-dropdown-menu a.active {
-  background: #edf1eb !important;
+  background: #e8f0fe !important;
   color: var(--p6-green) !important;
 }
 .nav-actions { display: flex !important; align-items: center !important; gap: .7rem !important; }
@@ -120,12 +120,12 @@
   border: 1px solid var(--p6-green) !important;
   border-radius: 2px !important;
   background: var(--p6-green) !important;
-  color: #fffefa !important;
+  color: #ffffff !important;
   font: 600 .78rem/1 'Space Grotesk', sans-serif !important;
   letter-spacing: .025em !important;
   box-shadow: none !important;
 }
-.login-pill:hover, .logout-btn:hover { background: #194b3b !important; }
+.login-pill:hover, .logout-btn:hover { background: #1a3a6b !important; }
 .menu-toggle { display: none !important; }
 .menu-toggle:focus-visible, .nav-dropdown-trigger:focus-visible,
 .site-nav a:focus-visible, .login-pill:focus-visible {
@@ -153,7 +153,7 @@ body.home-page.page-index {
   margin: clamp(1.25rem, 3vw, 2.8rem) auto 0 !important;
   padding: clamp(2rem, 5.5vw, 5.6rem) !important;
   overflow: hidden !important;
-  border: 1px solid #d5d9d0 !important;
+  border: 1px solid #cbd5e1 !important;
   border-radius: 2px !important;
   background: var(--p6-white) !important;
   box-shadow: none !important;
@@ -178,7 +178,7 @@ body.home-page.page-index {
   padding: .48rem .68rem !important;
   border: 1px solid #c9d5cb !important;
   border-radius: 2px !important;
-  background: #edf2eb !important;
+  background: #e8f0fe !important;
   color: var(--p6-green) !important;
   font: 700 .68rem/1 'Space Grotesk', sans-serif !important;
   letter-spacing: .12em !important;
@@ -197,7 +197,7 @@ body.home-page.page-index {
 .page-index .hero-desc {
   max-width: 590px !important;
   margin: 1.7rem 0 0 !important;
-  color: #5d6962 !important;
+  color: #475569 !important;
   font: 400 clamp(.98rem, 1.2vw, 1.12rem)/1.8 'Space Grotesk', sans-serif !important;
 }
 .page-index .cta-row {
@@ -238,7 +238,7 @@ body.home-page.page-index {
   padding: 1.1rem !important;
   border: 1px solid var(--p6-line) !important;
   border-radius: 2px !important;
-  background: #f3f4ee !important;
+  background: #f1f5f9 !important;
   color: var(--p6-ink) !important;
   box-shadow: none !important;
 }
@@ -314,7 +314,7 @@ body.home-page.page-index {
   padding: clamp(1.5rem, 3.5vw, 3rem) !important;
   border: 1px solid var(--p6-line) !important;
   border-radius: 2px !important;
-  background: #eef0e9 !important;
+  background: #f1f5f9 !important;
   box-shadow: none !important;
 }
 .page-index .barrel-section h2, .page-index .event-flat-slider h2,
@@ -367,7 +367,7 @@ body.home-page.page-index {
   background: var(--p6-green) !important;
   box-shadow: none !important;
 }
-.page-index .join-section h2, .page-index .join-section p { color: #fffefa !important; }
+.page-index .join-section h2, .page-index .join-section p { color: #ffffff !important; }
 .page-index .join-section a { border-radius: 2px !important; box-shadow: none !important; }
 .page-index .footer-cjp { border-radius: 0 !important; box-shadow: none !important; }
 
@@ -424,7 +424,7 @@ body.home-page.page-index {
     margin: 0 .35rem .4rem .8rem !important;
     padding: .25rem !important;
     border: 0 !important;
-    border-left: 2px solid #cbd8cc !important;
+    border-left: 2px solid #bfdbfe !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     background: transparent !important;
