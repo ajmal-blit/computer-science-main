@@ -458,7 +458,7 @@ p {
   align-items: flex-start;
   text-align: left;
 }
-.official-badge {
+.department-badge {
   display: inline-flex !important;
   align-items: center !important;
   background: var(--color-accent-light) !important;
