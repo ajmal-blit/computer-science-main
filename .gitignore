@@ -6,3 +6,23 @@ firebase-admin-key*.json
 .env.*
 database-backup*.json
 enrollment-codes*.json
+
+# Local Firebase configuration and generated client environment files
+firebase-environment.local.js
+firebase-environment.local.json
+environment.generated.js
+
+# Firebase Emulator Suite state, exports, and diagnostics
+.firebase/
+.firebase-emulator-data/
+emulator-data/
+firebase-export-*/
+firebase-debug.log
+ui-debug.log
+*-debug.log
+
+# Nested service-account credentials; keep all existing exclusions above
+**/service-account*.json
+**/*firebase-adminsdk*.json
+**/firebase-admin-key*.json
+**/serviceAccountKey*.json

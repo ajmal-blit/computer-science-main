@@ -7,6 +7,8 @@ The website connects students, faculty, academic resources, events, discussions,
 
 🌐 **Live Website:** https://computer-science-main.vercel.app
 
+Project reports and technical documentation are organized in the [documentation index](docs/README.md).
+
 ---
 
 ## 🚀 Overview

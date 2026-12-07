@@ -97,6 +97,56 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const menuButton = header.querySelector('.menu-toggle');
+  const supportsMouseHover = typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const closeTimers = new Map();
+  const mouseInside = new Set();
+  let lastPointerType = '';
+  let lastInputModality = 'keyboard';
+  let suppressFocusOpen = false;
+
+  const clearCloseTimer = (wrap) => {
+    const timer = closeTimers.get(wrap);
+    if (timer !== undefined) window.clearTimeout(timer);
+    closeTimers.delete(wrap);
+  };
+  const closeDropdown = (wrap) => {
+    clearCloseTimer(wrap);
+    wrap.classList.remove('open');
+    wrap.querySelector('.nav-dropdown-trigger')?.setAttribute('aria-expanded', 'false');
+  };
+  const closeDropdowns = (except = null) => {
+    nav.querySelectorAll('.nav-dropdown.open').forEach((wrap) => {
+      if (wrap !== except) closeDropdown(wrap);
+    });
+  };
+  const openDropdown = (wrap) => {
+    clearCloseTimer(wrap);
+    closeDropdowns(wrap);
+    wrap.classList.add('open');
+    wrap.querySelector('.nav-dropdown-trigger')?.setAttribute('aria-expanded', 'true');
+  };
+  const toggleDropdown = (wrap) => {
+    if (wrap.classList.contains('open')) closeDropdown(wrap);
+    else openDropdown(wrap);
+  };
+  const closeMobileNavigation = () => {
+    nav.classList.remove('active');
+    menuButton?.classList.remove('is-open');
+    menuButton?.setAttribute('aria-expanded', 'false');
+    menuButton?.setAttribute('aria-label', 'Open navigation menu');
+  };
+  const scheduleClose = (wrap, delay = 180) => {
+    clearCloseTimer(wrap);
+    const timer = window.setTimeout(() => {
+      closeTimers.delete(wrap);
+      if (lastInputModality === 'keyboard' && wrap.contains(document.activeElement)) return;
+      if (mouseInside.has(wrap)) return;
+      closeDropdown(wrap);
+    }, delay);
+    closeTimers.set(wrap, timer);
+  };
+
   if (menuButton) {
     menuButton.type = 'button';
     menuButton.setAttribute('aria-controls', 'siteNav');
@@ -108,56 +158,106 @@ document.addEventListener('DOMContentLoaded', async () => {
       menuButton.classList.toggle('is-open', open);
       menuButton.setAttribute('aria-expanded', String(open));
       menuButton.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+      if (!open) closeDropdowns();
     };
   }
 
-  nav.querySelectorAll('.nav-dropdown-trigger').forEach(trigger => {
+  nav.querySelectorAll('.nav-dropdown').forEach((wrap) => {
+    const trigger = wrap.querySelector('.nav-dropdown-trigger');
+    wrap.addEventListener('pointerdown', (event) => {
+      lastPointerType = event.pointerType || '';
+      lastInputModality = event.pointerType === 'mouse' ? 'mouse' : 'touch';
+    });
+    wrap.addEventListener('pointerenter', (event) => {
+      if (!supportsMouseHover || event.pointerType !== 'mouse') return;
+      lastInputModality = 'mouse';
+      mouseInside.add(wrap);
+      openDropdown(wrap);
+    });
+    wrap.addEventListener('pointerleave', (event) => {
+      if (!supportsMouseHover || event.pointerType !== 'mouse') return;
+      mouseInside.delete(wrap);
+      scheduleClose(wrap);
+    });
+    wrap.addEventListener('focusin', () => {
+      if (lastInputModality === 'keyboard' && !suppressFocusOpen) openDropdown(wrap);
+    });
+    wrap.addEventListener('focusout', (event) => {
+      if (event.relatedTarget && wrap.contains(event.relatedTarget)) return;
+      scheduleClose(wrap, 120);
+    });
+
     trigger.addEventListener('click', event => {
       event.preventDefault();
-      const parent = trigger.closest('.nav-dropdown');
-      const willOpen = !parent.classList.contains('open');
-      nav.querySelectorAll('.nav-dropdown.open').forEach(item => {
-        item.classList.remove('open');
-        item.querySelector('.nav-dropdown-trigger')?.setAttribute('aria-expanded', 'false');
-      });
-      if (willOpen) {
-        parent.classList.add('open');
-        trigger.setAttribute('aria-expanded', 'true');
-      }
+      const mouseClick = supportsMouseHover && lastPointerType === 'mouse' && event.detail > 0;
+      const keyboardClick = lastInputModality === 'keyboard' && event.detail === 0;
+      lastPointerType = '';
+      // Pointer hover already opened the menu. Avoid making the same mouse
+      // click close it; touch taps toggle, while keyboard activation keeps a
+      // focused dropdown available for subsequent Tab/arrow navigation.
+      if (mouseClick || (keyboardClick && wrap.classList.contains('open'))) openDropdown(wrap);
+      else toggleDropdown(wrap);
     });
+  });
+
+  nav.addEventListener('keydown', event => {
+    const trigger = event.target.closest('.nav-dropdown-trigger');
+    if (trigger && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      const parent = trigger.closest('.nav-dropdown');
+      openDropdown(parent);
+      const links = parent.querySelectorAll('.nav-dropdown-menu a');
+      if (links.length) links[event.key === 'ArrowDown' ? 0 : links.length - 1].focus();
+      return;
+    }
+
+    if (!event.target.closest('.nav-dropdown-menu a')) return;
+    const links = Array.from(event.target.closest('.nav-dropdown-menu').querySelectorAll('a'));
+    const currentIndex = links.indexOf(event.target.closest('a'));
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % links.length;
+    else if (event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + links.length) % links.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = links.length - 1;
+    else return;
+    event.preventDefault();
+    links[nextIndex]?.focus();
   });
 
   nav.addEventListener('click', event => {
     if (event.target.closest('a')) {
-      nav.classList.remove('active');
-      menuButton?.classList.remove('is-open');
-      menuButton?.setAttribute('aria-expanded', 'false');
-      nav.querySelectorAll('.nav-dropdown.open').forEach(item => {
-        item.classList.remove('open');
-        item.querySelector('.nav-dropdown-trigger')?.setAttribute('aria-expanded', 'false');
-      });
+      // Let the browser perform the anchor's native activation before hiding
+      // its parent menu. Hiding it in this click dispatch caused flaky links.
+      window.setTimeout(() => {
+        closeDropdowns();
+        closeMobileNavigation();
+      }, 0);
     }
   });
   document.addEventListener('click', event => {
+    if (!event.target.closest('.nav-dropdown')) lastPointerType = '';
+    if (!event.target.closest('.nav-dropdown')) closeDropdowns();
     if (!event.target.closest('.masthead')) {
-      nav.classList.remove('active');
-      menuButton?.classList.remove('is-open');
-      menuButton?.setAttribute('aria-expanded', 'false');
-      nav.querySelectorAll('.nav-dropdown.open').forEach(item => {
-        item.classList.remove('open');
-        item.querySelector('.nav-dropdown-trigger')?.setAttribute('aria-expanded', 'false');
-      });
+      closeMobileNavigation();
     }
   });
   document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') {
+      lastInputModality = 'keyboard';
+      lastPointerType = '';
+    }
     if (event.key === 'Escape') {
-      nav.classList.remove('active');
-      menuButton?.classList.remove('is-open');
-      menuButton?.setAttribute('aria-expanded', 'false');
-      nav.querySelectorAll('.nav-dropdown.open').forEach(item => {
-        item.classList.remove('open');
-        item.querySelector('.nav-dropdown-trigger')?.setAttribute('aria-expanded', 'false');
-      });
+      const openTrigger = nav.querySelector('.nav-dropdown.open .nav-dropdown-trigger');
+      if (!openTrigger && !nav.classList.contains('active')) return;
+      event.preventDefault();
+      closeDropdowns();
+      closeMobileNavigation();
+      const focusTarget = openTrigger || menuButton;
+      if (focusTarget) {
+        suppressFocusOpen = true;
+        focusTarget.focus();
+        window.setTimeout(() => { suppressFocusOpen = false; }, 0);
+      }
     }
   });
 });

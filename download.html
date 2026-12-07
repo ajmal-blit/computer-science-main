@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Download App & PWA | Computer Science Department</title>
-<meta name="description" content="Download the CS Department Portal Progressive Web App (PWA) or Android APK."/>
+<meta name="description" content="Install the CS Department Portal as a Progressive Web App."/>
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#0F3B2E">
 <link rel="icon" type="image/png" sizes="180x180" href="assets/apple-touch-icon.png">
@@ -29,7 +29,7 @@
         <span>Event No 1 : WebForge</span>
         <span>Event No 2 : Website launch</span>
         <span>Event No 3 : Buildify</span>
-        <span>Offline PWA &amp; Android APK Ready</span>
+        <span>Install the department PWA</span>
         <span>Together We Learn</span>
     </div>
 </div>
@@ -68,7 +68,7 @@
             <a href="index.html"><b>Home</b><span>Back to main</span></a>
             <a href="resources.html"><b>Resources</b><span>Notes &amp; labs</span></a>
             <a href="events.html"><b>Events</b><span>Department history</span></a>
-            <a href="download.html"><b>Download App</b><span>PWA &amp; APK</span></a>
+            <a href="download.html"><b>Install PWA</b><span>Browser installation</span></a>
         </section>
         <section>
             <h3>Portals</h3>
@@ -86,8 +86,8 @@
         <section class="page-cover ultra-replica-cover" data-page="download">
             <div class="cover-kicker">Mobile &amp; Desktop Application · Department Hub</div>
             <h1>Get The App<span>.</span></h1>
-            <p>Install the CS Dept Portal directly onto your phone or computer. Instant offline notes, event updates, and forum access.</p>
-            <div class="cover-stats"><b>PWA 2.0</b><b>OFFLINE READY</b><b>ANDROID APK</b></div>
+            <p>Install the CS Dept Portal on supported phones and computers. Offline navigation is limited to a public fallback page and selected static assets.</p>
+            <div class="cover-stats"><b>Progressive Web App</b><b>Offline fallback</b><b>Android &amp; iOS browsers</b></div>
         </section>
         
         <div style="margin-bottom: 2rem;"><a class="back-link" href="index.html">← Go to Home</a></div>
@@ -95,7 +95,7 @@
         <section class="hero-brutalist full-width" style="margin-bottom: 3rem;">
             <div class="hero-main-text">
                 <div class="department-badge" style="margin: 0 auto 1.5rem; background: var(--green); color: #fff;">★ Universal Portal App</div>
-                <h2 class="massive-heading" style="margin:0;">Instant Access.<br>Any Device.</h2>
+                <h2 class="massive-heading" style="margin:0;">Install from your browser.</h2>
             </div>
         </section>
 
@@ -111,48 +111,23 @@
                     </div>
                     <h3 style="font-family: 'DM Serif Display', serif; font-size: 2.2rem; margin: 0 0 0.75rem; line-height: 1.1;">Progressive Web App (PWA)</h3>
                     <p style="font-family: 'Space Grotesk', sans-serif; font-size: 1rem; color: var(--muted); line-height: 1.6; margin-bottom: 1.5rem;">
-                        Install without app stores. Works on Android, iPhone, Windows, macOS, and Linux. Takes almost zero storage and updates automatically in the background.
+                        Add the website to your home screen from a supported browser. Installation prompts and available features vary by browser and device.
                     </p>
                     <ul style="list-style: none; padding: 0; margin: 0 0 2rem; font-size: 0.95rem; line-height: 1.8; font-weight: 600;">
-                        <li>⚡ Instant 1-tap installation</li>
-                        <li>📶 Works completely offline (Notes &amp; Syllabus)</li>
-                        <li>🔄 Automatic updates whenever site deploys</li>
-                        <li>🔒 Zero storage bloat (~1.5 MB total footprint)</li>
+                        <li>Browser-managed installation where supported</li>
+                        <li>Offline navigation shows a connection notice</li>
+                        <li>Updates are offered with a reload prompt</li>
+                        <li>Student and forum data require a connection</li>
                     </ul>
                 </div>
                 <div>
                     <button type="button" class="btn-submit pwa-install-btn" style="width: 100%; font-size: 1.1rem; padding: 1rem; text-align: center; cursor: pointer;" onclick="window.installPWA()">
-                        📲 Install Web App Now →
+                        Install Web App
                     </button>
-                    <p style="font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: 0.75rem;">Supported in Chrome, Brave, Edge, Safari &amp; Samsung Internet</p>
+                    <p style="font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: 0.75rem;">Install options depend on your browser and operating system.</p>
                 </div>
             </div>
 
-            <!-- Card 2: Direct Android APK -->
-            <div class="showcase-card" style="padding: clamp(1.75rem, 4vw, 2.5rem); display: flex; flex-direction: column; justify-content: space-between; background: var(--paper); border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink);">
-                <div>
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem;">
-                        <span style="background: var(--red); color: #fff; font-family: 'Space Grotesk', sans-serif; font-size: 0.8rem; font-weight: 800; padding: 0.35rem 0.75rem; border: 2px solid var(--ink);">DIRECT PACKAGE</span>
-                        <span style="font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--ink);">OPTION 02</span>
-                    </div>
-                    <h3 style="font-family: 'DM Serif Display', serif; font-size: 2.2rem; margin: 0 0 0.75rem; line-height: 1.1;">Android APK Installer</h3>
-                    <p style="font-family: 'Space Grotesk', sans-serif; font-size: 1rem; color: var(--muted); line-height: 1.6; margin-bottom: 1.5rem;">
-                        Download the standalone APK package directly for your Android smartphone or tablet. Sideload and install without Google Play Store restrictions.
-                    </p>
-                    <ul style="list-style: none; padding: 0; margin: 0 0 2rem; font-size: 0.95rem; line-height: 1.8; font-weight: 600;">
-                        <li>📦 Package: <code>com.gracevalley.csdept.portal</code></li>
-                        <li>📱 Target: Android 5.0+ (Lollipop to Android 15)</li>
-                        <li>🛡️ Clean, verified &amp; malware-free</li>
-                        <li>🚀 Direct home-screen standalone launcher</li>
-                    </ul>
-                </div>
-                <div>
-                    <a href="assets/csdept-portal.apk" download="csdept-portal.apk" class="btn-submit" style="display: block; width: 100%; box-sizing: border-box; font-size: 1.1rem; padding: 1rem; text-align: center; text-decoration: none; background: var(--ink); color: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--yellow);">
-                        📥 Download APK File (.apk) ↓
-                    </a>
-                    <p style="font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: 0.75rem;">If prompted, allow "Install from this source" in Android settings</p>
-                </div>
-            </div>
 
         </div>
 
@@ -203,12 +178,12 @@
         <h3 style="font-family: 'DM Serif Display', serif; font-size: 2.2rem; border-bottom: 4px solid var(--ink); padding-bottom: 0.5rem; margin: 2.5rem 0 1.5rem;">Why Install The App?</h3>
         <div class="highlights-grid" style="margin-bottom: 3rem;">
             <div class="highlight-box">
-                <h4>📚 Offline Syllabus &amp; Notes</h4>
-                <p>Read lab manuals and semester notes even when mobile data or campus Wi-Fi is unavailable.</p>
+                <h4>Selected static assets</h4>
+                <p>A small set of public styles and icons is available from cache. Course documents are not included for offline use.</p>
             </div>
             <div class="highlight-box">
-                <h4>🚀 Lightning Fast Speed</h4>
-                <p>Pre-cached assets mean zero page reload delay. Everything opens at instant 60fps performance.</p>
+                <h4>Update notice</h4>
+                <p>When an update is ready, you can choose when to reload the site.</p>
             </div>
             <div class="highlight-box">
                 <h4>💬 Student Discussions</h4>
@@ -230,14 +205,14 @@
             <a href="resources.html">Academic Resources</a>
             <a href="insights.html">Student Leaderboard</a>
             <a href="events.html">Department Events</a>
-            <a href="download.html" style="color:var(--green);">Download App (PWA &amp; APK)</a>
+            <a href="download.html" style="color:var(--green);">Install the PWA</a>
             <a href="forum.html">Discussion Forum</a>
         </div>
     </div>
     <div style="flex:1;min-width:280px;">
         <div style="background:rgba(255,255,255,0.05);border:2px solid var(--ink);border-radius:12px;padding:1.5rem;margin-bottom:1rem;">
             <b style="font-family:'DM Serif Display',serif;font-size:1.4rem;display:block;margin-bottom:0.4rem;color:var(--yellow)">Department PWA v2.0</b>
-            <p style="margin:0;font-size:0.9rem;line-height:1.5;">This portal application is built with modern progressive web standards to give every student an instant, native app experience.</p>
+            <p style="margin:0;font-size:0.9rem;line-height:1.5;">This website can be installed from supported browsers. Student portal features require an internet connection.</p>
         </div>
     </div>
     <div style="width:100%;border-top:2px solid rgba(255,255,255,0.1);padding-top:1.5rem;margin-top:1rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;align-items:center;">

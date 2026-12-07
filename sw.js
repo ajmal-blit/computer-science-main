@@ -1,112 +1,94 @@
-/* CS Department Portal Service Worker v1.0 */
-const CACHE_NAME = 'csdept-portal-cache-v9';
+/* CS Department Portal Service Worker v1.1 */
+const CACHE_NAME = 'csdept-portal-cache-v11';
+const CACHE_PREFIX = 'csdept-portal-';
+const OFFLINE_URL = './offline.html';
 
-const STATIC_PRECACHE = [
-  './',
-  './index.html',
-  './login.html',
-  './events.html',
-  './resources.html',
-  './insights.html',
-  './dashboard.html',
-  './forum.html',
-  './hope.html',
-  './about-developers.html',
-  './c-programs.html',
-  './download.html',
+// Cache only public, versioned application assets. HTML responses other than
+// the dedicated offline page and all Firebase/API responses are network-only.
+const SAFE_PRECACHE = [
+  OFFLINE_URL,
   './style.css',
   './phase4.css',
   './phase6.css',
-  './cjp-exact.js',
-  './final-polish.js',
-  './nav-upgrade.js',
-  './security.js',
-  './login.js',
-  './forum.js',
-  './student-data.js',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
+  './assets/icon-maskable.png',
+  './assets/apple-touch-icon.png',
   './assets/icon.svg',
   './assets/cs-dept-icon.svg',
   './assets/cs-dept-logo.svg',
-  './assets/logo-lockup.png',
-  './assets/apple-touch-icon.png',
-  './assets/about-us.jpeg'
+  './assets/logo-lockup.png'
 ];
+const SAFE_CACHE_PATHS = new Set(SAFE_PRECACHE.map((path) => new URL(path, self.location.origin).pathname));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_PRECACHE).catch((err) => {
-        console.warn('Some non-critical precache files failed to load:', err);
-      });
-    }).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(SAFE_PRECACHE))
+      // A failed install leaves the current worker in place and the browser
+      // online; it must not activate a worker without its offline fallback.
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(
+      keys
+        .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+        .map((key) => caches.delete(key))
+    )).then(() => self.clients.claim())
   );
 });
 
+function mayCacheStaticResponse(response) {
+  if (!response || response.status !== 200 || response.type === 'opaque') return false;
+  const cacheControl = response.headers.get('Cache-Control') || '';
+  if (/\b(private|no-store)\b/i.test(cacheControl)) return false;
+  if (response.headers.has('Set-Cookie')) return false;
+  return true;
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  const url = new URL(req.url);
-
-  // Bypass non-GET requests, Firebase realtime DB sockets, and analytics
   if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
   if (url.hostname.includes('firebaseio.com') || url.hostname.includes('firebasedatabase.app')) return;
 
-  // Navigation requests: Network first, cache fallback
   if (req.mode === 'navigate') {
+    // Never store navigation responses: this includes login, dashboard, forum,
+    // and any future page that might contain user-specific content.
     event.respondWith(
-      fetch(req)
-        .then((networkRes) => {
-          if (networkRes.status === 200) {
-            const copy = networkRes.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-          }
-          return networkRes;
-        })
-        .catch(() => {
-          return caches.match(req).then((cached) => {
-            if (cached) return cached;
-            return caches.match('./index.html');
-          });
-        })
+      fetch(req).catch(() => caches.match(OFFLINE_URL).then((offline) => {
+        if (offline) return offline;
+        return new Response('You are offline. Reconnect and try again.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      }))
     );
     return;
   }
 
-  // Static assets: Cache first, fallback to network
+  // Everything except an explicit allowlist of public static assets remains
+  // network-only. This prevents accidental caching of API/Firebase payloads.
+  if (!SAFE_CACHE_PATHS.has(url.pathname) || req.headers.has('Authorization')) return;
+
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) {
-        // Background revalidate
-        fetch(req).then((fresh) => {
-          if (fresh && fresh.status === 200) {
-            caches.open(CACHE_NAME).then((c) => c.put(req, fresh));
-          }
-        }).catch(() => {});
-        return cached;
-      }
-      return fetch(req).then((networkRes) => {
-        if (networkRes && networkRes.status === 200 && (url.protocol === 'http:' || url.protocol === 'https:')) {
-          const copy = networkRes.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-        }
-        return networkRes;
-      });
-    })
+    fetch(req).then((response) => {
+      if (!mayCacheStaticResponse(response)) return response;
+      return caches.open(CACHE_NAME)
+        .then((cache) => cache.put(req, response.clone()))
+        .catch(() => {})
+        .then(() => response);
+    }).catch(() => caches.match(req))
   );
 });

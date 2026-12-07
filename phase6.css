@@ -132,6 +132,12 @@
   outline: 2px solid var(--p6-red) !important;
   outline-offset: 3px !important;
 }
+.site-nav > a, .site-nav .nav-dropdown-trigger, .login-pill, .logout-btn,
+.menu-toggle, .pwa-install-btn {
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+.menu-toggle { width: 44px !important; }
 .portal-entry-link[hidden] { display: none !important; }
 html:not(.auth-ready) .portal-entry-link { visibility: hidden !important; }
 
@@ -479,5 +485,246 @@ body.home-page.page-index {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Homepage palette restoration. Keep this scope color-only so other pages and
+   the existing homepage layout, spacing, typography, and behavior stay intact. */
+.page-index {
+  --homepage-background: #e8f0f8;
+  --homepage-surface: #f8f8f8;
+  --homepage-white: #ffffff;
+  --homepage-primary: #2878e8;
+  --homepage-primary-dark: #1765c1;
+  --homepage-heading: #081838;
+  --homepage-text: #42546b;
+  --homepage-border: #dce5ef;
+
+  --p6-ink: var(--homepage-heading);
+  --p6-green: var(--homepage-primary);
+  --p6-paper: var(--homepage-background);
+  --p6-white: var(--homepage-white);
+  --p6-line: var(--homepage-border);
+  --p6-muted: var(--homepage-text);
+  --p6-red: var(--homepage-primary);
+
+  --color-background: var(--homepage-background);
+  --color-bg: var(--homepage-background);
+  --color-surface: var(--homepage-surface);
+  --color-white: var(--homepage-white);
+  --color-primary: var(--homepage-primary);
+  --color-primary-dark: var(--homepage-primary-dark);
+  --color-primary-light: var(--homepage-primary-dark);
+  --color-accent: var(--homepage-primary);
+  --color-accent-hover: var(--homepage-primary-dark);
+  --color-accent-light: #e7f0ff;
+  --color-heading: var(--homepage-heading);
+  --color-text: var(--homepage-text);
+  --color-text-muted: var(--homepage-text);
+  --color-border: var(--homepage-border);
+  --color-shadow: rgba(8, 24, 56, 0.08);
+}
+
+.page-index,
+.page-index main {
+  background-color: var(--homepage-background) !important;
+  color: var(--homepage-text) !important;
+}
+.page-index .top-strip {
+  background-color: var(--homepage-heading) !important;
+  color: var(--homepage-white) !important;
+}
+.page-index .strip-track span::before { color: var(--homepage-primary) !important; }
+.page-index .masthead,
+.page-index .site-header,
+.page-index .nav {
+  background-color: var(--homepage-white) !important;
+  border-bottom-color: var(--homepage-border) !important;
+}
+.page-index .brand,
+.page-index .brand small,
+.page-index .site-nav > a,
+.page-index .site-nav > button,
+.page-index .site-nav > .nav-dropdown > .nav-dropdown-trigger {
+  color: var(--homepage-heading) !important;
+}
+.page-index .site-nav > a:hover,
+.page-index .site-nav > button:hover,
+.page-index .site-nav > .nav-dropdown > .nav-dropdown-trigger:hover,
+.page-index .site-nav > a.active,
+.page-index .site-nav > .nav-dropdown > .nav-dropdown-trigger[aria-expanded="true"] {
+  background-color: #e7f0ff !important;
+  color: var(--homepage-primary) !important;
+}
+.page-index .nav-dropdown-menu {
+  background-color: var(--homepage-white) !important;
+  border-color: var(--homepage-border) !important;
+}
+.page-index .nav-dropdown-menu a { color: var(--homepage-heading) !important; }
+.page-index .nav-dropdown-menu a:hover,
+.page-index .nav-dropdown-menu a.active {
+  background-color: #e7f0ff !important;
+  color: var(--homepage-primary) !important;
+}
+.page-index .login-pill,
+.page-index .logout-btn,
+.page-index .btn-nav {
+  background-color: var(--homepage-primary) !important;
+  border-color: var(--homepage-primary) !important;
+  color: var(--homepage-white) !important;
+}
+.page-index .login-pill:hover,
+.page-index .logout-btn:hover,
+.page-index .btn-nav:hover {
+  background-color: var(--homepage-primary-dark) !important;
+}
+.page-index .menu-toggle {
+  background-color: var(--homepage-white) !important;
+  border-color: var(--homepage-border) !important;
+}
+.page-index .menu-toggle span { background-color: var(--homepage-heading) !important; }
+
+.page-index .hero-brutalist {
+  background: var(--homepage-background) !important;
+  border-color: var(--homepage-border) !important;
+}
+.page-index .hero-brutalist::before { color: var(--homepage-text) !important; }
+.page-index .hero-main-text h1,
+.page-index .movement-intro h2,
+.page-index .barrel-section h2,
+.page-index .about-brutalist h2,
+.page-index .manifesto-section h2,
+.page-index .issues-section h2 {
+  color: var(--homepage-heading) !important;
+}
+.page-index .hero-main-text h1 .highlight-red { color: var(--homepage-primary) !important; }
+.page-index .department-badge {
+  background-color: #e7f0ff !important;
+  border-color: var(--homepage-border) !important;
+  color: var(--homepage-primary) !important;
+}
+.page-index .hero-desc,
+.page-index .movement-intro > p:not(.eyebrow),
+.page-index .about-body,
+.page-index .about-body p,
+.page-index .manifesto-list article,
+.page-index .issues-section p {
+  color: var(--homepage-text) !important;
+}
+.page-index .cta-row a {
+  background-color: var(--homepage-primary) !important;
+  border-color: var(--homepage-primary) !important;
+  color: var(--homepage-white) !important;
+}
+.page-index .cta-row a:hover { background-color: var(--homepage-primary-dark) !important; }
+.page-index .cta-row a + a {
+  background-color: var(--homepage-white) !important;
+  border-color: var(--homepage-border) !important;
+  color: var(--homepage-heading) !important;
+}
+.page-index .hero-stats-sidebar .stat-block-heavy,
+.page-index .hero-stats-sidebar .stat-block-heavy[style*="var(--ink)"],
+.page-index .hero-stats-sidebar .stat-block-heavy[style*="var(--red)"] {
+  background-color: var(--homepage-white) !important;
+  border-color: var(--homepage-border) !important;
+  color: var(--homepage-heading) !important;
+}
+.page-index .hero-stats-sidebar .stat-block-heavy strong,
+.page-index .hero-stats-sidebar .stat-block-heavy[style*="var(--ink)"] strong,
+.page-index .hero-stats-sidebar .stat-block-heavy[style*="var(--red)"] strong {
+  color: var(--homepage-heading) !important;
+}
+.page-index .hero-stats-sidebar .stat-block-heavy span,
+.page-index .hero-stats-sidebar .stat-block-heavy[style*="var(--ink)"] span,
+.page-index .hero-stats-sidebar .stat-block-heavy[style*="var(--red)"] span {
+  color: var(--homepage-text) !important;
+}
+
+.page-index .ticker,
+.page-index .movement-intro,
+.page-index .about-brutalist,
+.page-index .manifesto-section,
+.page-index .issues-section {
+  background-color: transparent !important;
+  border-color: var(--homepage-border) !important;
+  color: var(--homepage-text) !important;
+}
+.page-index .ticker { color: var(--homepage-heading) !important; }
+.page-index .barrel-section,
+.page-index .event-flat-slider {
+  background-color: var(--homepage-surface) !important;
+  border-color: var(--homepage-border) !important;
+}
+.page-index .movement-card,
+.page-index .barrel-card,
+.page-index .event-card-flat,
+.page-index .public-community-panel {
+  background-color: var(--homepage-white) !important;
+  border-color: var(--homepage-border) !important;
+  color: var(--homepage-text) !important;
+}
+.page-index .movement-card h3,
+.page-index .barrel-card h3,
+.page-index .event-card-flat h3,
+.page-index .manifesto-list article p { color: var(--homepage-heading) !important; }
+.page-index .movement-card b,
+.page-index .barrel-card a,
+.page-index .event-card-flat a,
+.page-index .eyebrow,
+.page-index .eyebrow.green,
+.page-index .section-head a { color: var(--homepage-primary) !important; }
+.page-index .community-mark,
+.page-index .community-portal-link {
+  background-color: var(--homepage-primary) !important;
+  color: var(--homepage-white) !important;
+}
+.page-index .join-section {
+  background-color: var(--homepage-primary) !important;
+  border-color: var(--homepage-primary) !important;
+}
+.page-index .join-section h2,
+.page-index .join-section p { color: var(--homepage-white) !important; }
+.page-index .footer-cjp,
+.page-index .footer {
+  background-color: var(--homepage-heading) !important;
+  border-top-color: var(--homepage-primary) !important;
+}
+.page-index .footer-cjp h2,
+.page-index .footer h2,
+.page-index .footer-cjp b,
+.page-index .footer b { color: var(--homepage-white) !important; }
+.page-index .footer-cjp p,
+.page-index .footer p { color: #c6d3e3 !important; }
+.page-index .footer-cjp a,
+.page-index .footer a { color: #91bbff !important; }
+
+/* Shared navigation stacking and hit-testing across application pages. */
+.masthead { z-index: 9500 !important; }
+.nav-dropdown-menu {
+  z-index: 9600 !important;
+  pointer-events: none !important;
+}
+.nav-dropdown.open .nav-dropdown-menu,
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown:focus-within .nav-dropdown-menu {
+  pointer-events: auto !important;
+}
+.nav-dropdown:not(.open):not(:focus-within) .nav-dropdown-menu {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.nav-dropdown.open .nav-dropdown-menu {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+@media (max-width: 680px) {
+  .page-index .masthead .brand-text-lockup > small {
+    display: none !important;
   }
 }
