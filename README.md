@@ -68,7 +68,7 @@ Current event sections include:
 
 * **Website Launch**
 
-  * Official launch of the department portal
+  * Department launch of the department portal
   * Conducted in the Smart Room
   * Highlights the digital academic hub
 

@@ -1,7 +1,7 @@
 {
   "name": "Computer Science Department Portal",
   "short_name": "CS Dept",
-  "description": "Official Academic Hub, Student Portal, Resources & Events for Computer Science Department.",
+  "description": "Department Academic Hub, Student Portal, Resources & Events for Computer Science Department.",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
