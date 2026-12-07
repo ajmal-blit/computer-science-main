@@ -1,0 +1,483 @@
+/* Phase 6 — editorial design system: restrained colour, deliberate type, no visual gimmicks. */
+:root {
+  --p6-ink: #14251f;
+  --p6-green: #0f3b2e;
+  --p6-paper: #f6f4ed;
+  --p6-white: #fffefa;
+  --p6-line: #d9ddd4;
+  --p6-muted: #68746d;
+  --p6-red: #b84b3e;
+}
+.top-strip {
+  height: 29px !important;
+  position: relative !important;
+  top: auto !important;
+  z-index: 8501 !important;
+  background: var(--p6-green) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: .68rem !important;
+  letter-spacing: .095em !important;
+}
+.strip-track { gap: 2.2rem !important; }
+.strip-track span::before { color: #c9d5c9 !important; }
+.masthead, .site-header, .nav {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 8500 !important;
+  min-height: 78px !important;
+  box-sizing: border-box !important;
+  padding: .7rem clamp(1rem, 3.2vw, 3.25rem) !important;
+  background: rgba(255,254,250,.98) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--p6-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  gap: 1.2rem !important;
+}
+.brand { min-width: 155px !important; }
+.brand-logo-lockup { width: clamp(154px, 17vw, 205px) !important; max-height: 66px !important; }
+.site-nav {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: clamp(.15rem, .55vw, .65rem) !important;
+  min-width: 0 !important;
+}
+.site-nav > a, .site-nav > .nav-dropdown > .nav-dropdown-trigger {
+  min-height: 40px !important;
+  padding: .55rem .76rem !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: var(--p6-ink) !important;
+  font: 600 .82rem/1.1 'Space Grotesk', sans-serif !important;
+  letter-spacing: .005em !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  transition: color .16s ease, background-color .16s ease !important;
+}
+.site-nav > a:hover, .site-nav > .nav-dropdown > .nav-dropdown-trigger:hover,
+.site-nav > a.active, .site-nav > .nav-dropdown > .nav-dropdown-trigger[aria-expanded="true"] {
+  color: var(--p6-green) !important;
+  background: #e9eee8 !important;
+}
+.site-nav > a.active { box-shadow: inset 0 -2px 0 var(--p6-green) !important; }
+.nav-dropdown { position: relative !important; display: inline-flex !important; }
+.nav-dropdown-trigger {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: .5rem !important;
+  cursor: pointer !important;
+}
+.nav-dropdown-trigger::after {
+  content: "" !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-right: 1.5px solid currentColor !important;
+  border-bottom: 1.5px solid currentColor !important;
+  transform: translateY(-2px) rotate(45deg) !important;
+  transition: transform .16s ease !important;
+}
+.nav-dropdown.open .nav-dropdown-trigger::after { transform: translateY(1px) rotate(225deg) !important; }
+.nav-dropdown-menu {
+  display: none !important;
+  position: absolute !important;
+  top: calc(100% + 9px) !important;
+  left: 0 !important;
+  min-width: 218px !important;
+  padding: .45rem !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  background: var(--p6-white) !important;
+  border: 1px solid var(--p6-line) !important;
+  border-radius: 3px !important;
+  box-shadow: 0 12px 28px rgba(20,37,31,.10) !important;
+  z-index: 9000 !important;
+}
+.nav-dropdown.open .nav-dropdown-menu,
+.nav-dropdown:focus-within .nav-dropdown-menu { display: flex !important; }
+.nav-dropdown-menu a {
+  display: block !important;
+  padding: .72rem .78rem !important;
+  border-radius: 2px !important;
+  color: var(--p6-ink) !important;
+  background: transparent !important;
+  font: 500 .82rem/1.35 'Space Grotesk', sans-serif !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+}
+.nav-dropdown-menu a:hover, .nav-dropdown-menu a.active {
+  background: #edf1eb !important;
+  color: var(--p6-green) !important;
+}
+.nav-actions { display: flex !important; align-items: center !important; gap: .7rem !important; }
+.login-pill, .logout-btn, .btn-nav {
+  min-height: 40px !important;
+  padding: .65rem 1.05rem !important;
+  border: 1px solid var(--p6-green) !important;
+  border-radius: 2px !important;
+  background: var(--p6-green) !important;
+  color: #fffefa !important;
+  font: 600 .78rem/1 'Space Grotesk', sans-serif !important;
+  letter-spacing: .025em !important;
+  box-shadow: none !important;
+}
+.login-pill:hover, .logout-btn:hover { background: #194b3b !important; }
+.menu-toggle { display: none !important; }
+.menu-toggle:focus-visible, .nav-dropdown-trigger:focus-visible,
+.site-nav a:focus-visible, .login-pill:focus-visible {
+  outline: 2px solid var(--p6-red) !important;
+  outline-offset: 3px !important;
+}
+.portal-entry-link[hidden] { display: none !important; }
+html:not(.auth-ready) .portal-entry-link { visibility: hidden !important; }
+
+/* Homepage — editorial layout built around the existing department content. */
+body.home-page.page-index {
+  background: var(--p6-paper) !important;
+  color: var(--p6-ink) !important;
+}
+.page-index main { overflow: clip; }
+.page-index .hero-brutalist {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.55fr) minmax(245px, .72fr) !important;
+  align-items: stretch !important;
+  gap: clamp(2rem, 5vw, 5.5rem) !important;
+  width: min(1320px, calc(100% - 2 * clamp(1rem, 4vw, 4rem))) !important;
+  max-width: 1320px !important;
+  min-height: 560px !important;
+  margin: clamp(1.25rem, 3vw, 2.8rem) auto 0 !important;
+  padding: clamp(2rem, 5.5vw, 5.6rem) !important;
+  overflow: hidden !important;
+  border: 1px solid #d5d9d0 !important;
+  border-radius: 2px !important;
+  background: var(--p6-white) !important;
+  box-shadow: none !important;
+}
+.page-index .hero-brutalist::before {
+  content: "GRACE VALLEY COLLEGE  /  MARAVATTAM";
+  position: absolute !important;
+  top: 1.5rem !important;
+  right: clamp(1.5rem, 4vw, 4rem) !important;
+  color: var(--p6-muted) !important;
+  font: 600 .63rem/1 'Space Grotesk', sans-serif !important;
+  letter-spacing: .13em !important;
+}
+.page-index .hero-main-text {
+  align-self: center !important;
+  max-width: 780px !important;
+  text-align: left !important;
+}
+.page-index .hero-main-text .department-badge {
+  display: inline-flex !important;
+  margin: 0 0 1.5rem !important;
+  padding: .48rem .68rem !important;
+  border: 1px solid #c9d5cb !important;
+  border-radius: 2px !important;
+  background: #edf2eb !important;
+  color: var(--p6-green) !important;
+  font: 700 .68rem/1 'Space Grotesk', sans-serif !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+}
+.page-index .hero-main-text h1 {
+  margin: 0 !important;
+  color: var(--p6-ink) !important;
+  font: 400 clamp(4rem, 8.7vw, 8.1rem)/.88 'DM Serif Display', Georgia, serif !important;
+  letter-spacing: -.055em !important;
+  text-transform: none !important;
+}
+.page-index .hero-main-text h1 .highlight-red {
+  color: var(--p6-green) !important;
+}
+.page-index .hero-desc {
+  max-width: 590px !important;
+  margin: 1.7rem 0 0 !important;
+  color: #5d6962 !important;
+  font: 400 clamp(.98rem, 1.2vw, 1.12rem)/1.8 'Space Grotesk', sans-serif !important;
+}
+.page-index .cta-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: .7rem !important;
+  margin-top: 2rem !important;
+}
+.page-index .cta-row a {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 46px !important;
+  padding: .8rem 1.1rem !important;
+  border: 1px solid var(--p6-green) !important;
+  border-radius: 2px !important;
+  background: var(--p6-green) !important;
+  color: white !important;
+  font: 600 .82rem/1 'Space Grotesk', sans-serif !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+}
+.page-index .cta-row a + a {
+  background: transparent !important;
+  color: var(--p6-green) !important;
+}
+.page-index .hero-stats-sidebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-content: center !important;
+  gap: .7rem !important;
+  min-width: 0 !important;
+}
+.page-index .stat-block-heavy {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  min-height: 132px !important;
+  padding: 1.1rem !important;
+  border: 1px solid var(--p6-line) !important;
+  border-radius: 2px !important;
+  background: #f3f4ee !important;
+  color: var(--p6-ink) !important;
+  box-shadow: none !important;
+}
+.page-index .stat-block-heavy strong {
+  color: var(--p6-green) !important;
+  font: 400 clamp(1.7rem, 2.8vw, 2.6rem)/1 'DM Serif Display', Georgia, serif !important;
+}
+.page-index .stat-block-heavy span {
+  color: var(--p6-muted) !important;
+  font: 600 .68rem/1.45 'Space Grotesk', sans-serif !important;
+  letter-spacing: .045em !important;
+  text-transform: uppercase !important;
+}
+.page-index .stat-block-heavy[style*="var(--ink)"],
+.page-index .stat-block-heavy[style*="var(--red)"] {
+  background: var(--p6-green) !important;
+  border-color: var(--p6-green) !important;
+  color: white !important;
+}
+.page-index .stat-block-heavy[style*="var(--ink)"] strong,
+.page-index .stat-block-heavy[style*="var(--red)"] strong,
+.page-index .stat-block-heavy[style*="var(--ink)"] span,
+.page-index .stat-block-heavy[style*="var(--red)"] span { color: white !important; }
+.page-index .ticker {
+  margin: 2.5rem 0 !important;
+  padding: .8rem 0 !important;
+  border-top: 1px solid var(--p6-line) !important;
+  border-bottom: 1px solid var(--p6-line) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.page-index .ticker div { animation-duration: 52s !important; }
+.page-index .movement-intro, .page-index .barrel-section,
+.page-index .about-brutalist, .page-index .manifesto-section,
+.page-index .issues-section, .page-index .join-section {
+  width: min(1320px, calc(100% - 2 * clamp(1rem, 4vw, 4rem))) !important;
+  max-width: 1320px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+.page-index .movement-intro {
+  display: grid !important;
+  grid-template-columns: .85fr 1.15fr !important;
+  gap: 1.5rem 4rem !important;
+  align-items: end !important;
+  padding: 2.5rem 0 3rem !important;
+  border-bottom: 1px solid var(--p6-line) !important;
+}
+.page-index .movement-intro .eyebrow { grid-column: 1 / -1 !important; margin: 0 !important; }
+.page-index .movement-intro h2 {
+  margin: 0 !important;
+  color: var(--p6-ink) !important;
+  font: 400 clamp(2.6rem, 5vw, 4.8rem)/.98 'DM Serif Display', Georgia, serif !important;
+}
+.page-index .movement-intro > p:not(.eyebrow) {
+  max-width: 540px !important;
+  margin: 0 !important;
+  color: var(--p6-muted) !important;
+  line-height: 1.8 !important;
+}
+.page-index .movement-card {
+  grid-column: 1 / -1 !important;
+  display: block !important;
+  max-width: 620px !important;
+  margin-top: 1rem !important;
+  padding: 1.5rem !important;
+  border: 1px solid var(--p6-line) !important;
+  border-radius: 2px !important;
+  background: var(--p6-white) !important;
+  box-shadow: none !important;
+}
+.page-index .barrel-section, .page-index .event-flat-slider {
+  padding: clamp(1.5rem, 3.5vw, 3rem) !important;
+  border: 1px solid var(--p6-line) !important;
+  border-radius: 2px !important;
+  background: #eef0e9 !important;
+  box-shadow: none !important;
+}
+.page-index .barrel-section h2, .page-index .event-flat-slider h2,
+.page-index .about-brutalist h2, .page-index .manifesto-section h2,
+.page-index .issues-section h2 {
+  color: var(--p6-ink) !important;
+  font-family: 'DM Serif Display', Georgia, serif !important;
+  font-weight: 400 !important;
+  letter-spacing: -.035em !important;
+}
+.page-index .barrel-card, .page-index .event-card-flat {
+  border: 1px solid var(--p6-line) !important;
+  border-radius: 2px !important;
+  background: var(--p6-white) !important;
+  box-shadow: none !important;
+}
+.page-index .about-brutalist {
+  gap: clamp(2rem, 5vw, 5rem) !important;
+  padding: clamp(3rem, 7vw, 6rem) 0 !important;
+  border-bottom: 1px solid var(--p6-line) !important;
+}
+.page-index .about-img-container img {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+.page-index .manifesto-section, .page-index .issues-section { padding: 3.5rem 0 !important; }
+.page-index .manifesto-list article {
+  border-bottom: 1px solid var(--p6-line) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.page-index .public-community-panel {
+  border: 1px solid var(--p6-line) !important;
+  border-radius: 2px !important;
+  background: var(--p6-white) !important;
+  box-shadow: none !important;
+}
+.page-index .community-mark { border-radius: 2px !important; background: var(--p6-green) !important; }
+.page-index .community-portal-link {
+  border-radius: 2px !important;
+  background: var(--p6-green) !important;
+  box-shadow: none !important;
+}
+.page-index .join-section {
+  margin-top: 1rem !important;
+  margin-bottom: 4rem !important;
+  padding: clamp(2rem, 5vw, 4rem) !important;
+  border: 1px solid var(--p6-green) !important;
+  border-radius: 2px !important;
+  background: var(--p6-green) !important;
+  box-shadow: none !important;
+}
+.page-index .join-section h2, .page-index .join-section p { color: #fffefa !important; }
+.page-index .join-section a { border-radius: 2px !important; box-shadow: none !important; }
+.page-index .footer-cjp { border-radius: 0 !important; box-shadow: none !important; }
+
+@media (max-width: 1100px) {
+  .masthead { min-height: 70px !important; }
+  .menu-toggle {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 5px !important;
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    border: 1px solid var(--p6-line) !important;
+    border-radius: 2px !important;
+    background: transparent !important;
+  }
+  .menu-toggle span { display: block !important; width: 17px !important; height: 1.5px !important; background: var(--p6-ink) !important; }
+  .site-nav {
+    display: none !important;
+    position: absolute !important;
+    top: calc(100% + 1px) !important;
+    left: 1rem !important;
+    right: 1rem !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: min(72vh, 620px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: .15rem !important;
+    padding: .65rem !important;
+    border: 1px solid var(--p6-line) !important;
+    background: var(--p6-white) !important;
+    box-shadow: 0 14px 30px rgba(20,37,31,.12) !important;
+  }
+  .site-nav.active { display: flex !important; }
+  .site-nav > a, .site-nav > .nav-dropdown,
+  .site-nav > .nav-dropdown > .nav-dropdown-trigger { width: 100% !important; box-sizing: border-box !important; }
+  .site-nav > a, .site-nav > .nav-dropdown > .nav-dropdown-trigger {
+    justify-content: space-between !important;
+    min-height: 45px !important;
+    padding: .75rem .85rem !important;
+    text-align: left !important;
+  }
+  .nav-dropdown { display: flex !important; flex-direction: column !important; align-items: stretch !important; }
+  .nav-dropdown-menu {
+    display: none !important;
+    position: static !important;
+    min-width: 0 !important;
+    margin: 0 .35rem .4rem .8rem !important;
+    padding: .25rem !important;
+    border: 0 !important;
+    border-left: 2px solid #cbd8cc !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .nav-dropdown.open .nav-dropdown-menu { display: flex !important; }
+  .nav-dropdown-menu a { white-space: normal !important; }
+  .page-index .hero-brutalist {
+    grid-template-columns: 1fr !important;
+    min-height: 0 !important;
+    gap: 2.2rem !important;
+    padding: clamp(1.5rem, 5vw, 3rem) !important;
+  }
+  .page-index .hero-stats-sidebar { grid-template-columns: repeat(4, minmax(0,1fr)) !important; }
+  .page-index .stat-block-heavy { min-height: 112px !important; }
+}
+@media (max-width: 680px) {
+  .top-strip { height: 25px !important; font-size: .6rem !important; }
+  .masthead { padding: .55rem .85rem !important; }
+  .brand-logo-lockup { width: clamp(142px, 45vw, 178px) !important; max-height: 58px !important; }
+  .nav-actions { gap: .45rem !important; }
+  .login-pill, .logout-btn { min-height: 38px !important; padding: .6rem .72rem !important; font-size: .72rem !important; }
+  .page-index .hero-brutalist {
+    width: calc(100% - 1.2rem) !important;
+    margin-top: .65rem !important;
+    padding: 2.7rem 1.15rem 1.25rem !important;
+  }
+  .page-index .hero-brutalist::before {
+    top: 1.1rem !important;
+    left: 1.15rem !important;
+    right: auto !important;
+    font-size: .55rem !important;
+  }
+  .page-index .hero-main-text h1 { font-size: clamp(3.55rem, 17vw, 5.4rem) !important; }
+  .page-index .hero-desc { font-size: .94rem !important; line-height: 1.7 !important; }
+  .page-index .hero-stats-sidebar { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: .5rem !important; }
+  .page-index .stat-block-heavy { min-height: 100px !important; padding: .8rem !important; }
+  .page-index .stat-block-heavy strong { font-size: 1.65rem !important; }
+  .page-index .movement-intro {
+    grid-template-columns: 1fr !important;
+    gap: .9rem !important;
+    width: calc(100% - 2rem) !important;
+    padding: 2.2rem 0 !important;
+  }
+  .page-index .movement-intro .eyebrow { grid-column: auto !important; }
+  .page-index .barrel-section, .page-index .event-flat-slider,
+  .page-index .about-brutalist, .page-index .manifesto-section,
+  .page-index .issues-section, .page-index .join-section { width: calc(100% - 2rem) !important; }
+  .page-index .about-brutalist { flex-direction: column !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-strip *, .ticker *, .nav-dropdown-trigger::after, .site-nav *, .menu-toggle span {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
