@@ -4,7 +4,7 @@
   --p6-green: #0a1e3d;
   --p6-paper: #f8fafc;
   --p6-white: #ffffff;
-  --p6-line: #cbd5e1;
+  --p6-line: #e2e8f0;
   --p6-muted: #475569;
   --p6-red: #1a73e8;
 }
@@ -28,7 +28,7 @@
   min-height: 78px !important;
   box-sizing: border-box !important;
   padding: .7rem clamp(1rem, 3.2vw, 3.25rem) !important;
-  background: rgba(255,254,250,.98) !important;
+  background: rgba(255,255,255,.98) !important;
   border: 0 !important;
   border-bottom: 1px solid var(--p6-line) !important;
   border-radius: 0 !important;
@@ -94,7 +94,7 @@
   background: var(--p6-white) !important;
   border: 1px solid var(--p6-line) !important;
   border-radius: 3px !important;
-  box-shadow: 0 12px 28px rgba(20,37,31,.10) !important;
+  box-shadow: 0 12px 28px rgba(10,30,61,.10) !important;
   z-index: 9000 !important;
 }
 .nav-dropdown.open .nav-dropdown-menu,
@@ -153,7 +153,7 @@ body.home-page.page-index {
   margin: clamp(1.25rem, 3vw, 2.8rem) auto 0 !important;
   padding: clamp(2rem, 5.5vw, 5.6rem) !important;
   overflow: hidden !important;
-  border: 1px solid #cbd5e1 !important;
+  border: 1px solid #e2e8f0 !important;
   border-radius: 2px !important;
   background: var(--p6-white) !important;
   box-shadow: none !important;
@@ -405,7 +405,7 @@ body.home-page.page-index {
     padding: .65rem !important;
     border: 1px solid var(--p6-line) !important;
     background: var(--p6-white) !important;
-    box-shadow: 0 14px 30px rgba(20,37,31,.12) !important;
+    box-shadow: 0 14px 30px rgba(10,30,61,.12) !important;
   }
   .site-nav.active { display: flex !important; }
   .site-nav > a, .site-nav > .nav-dropdown,
