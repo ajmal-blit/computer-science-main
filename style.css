@@ -458,7 +458,7 @@ p {
   align-items: flex-start;
   text-align: left;
 }
-.official-badge {
+.department-badge {
   display: inline-flex !important;
   align-items: center !important;
   background: var(--color-accent-light) !important;
@@ -1113,7 +1113,7 @@ textarea {
   text-transform: capitalize !important;
 }
 .page-cover::after {
-  content: "Official Department Portal" !important;
+  content: "Department Portal" !important;
   position: absolute !important;
   top: 1.5rem !important;
   left: 2rem !important;

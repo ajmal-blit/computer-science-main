@@ -20,7 +20,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const openStates = {};
 
   const authorInputMain = document.getElementById('author-name');
-  if (authorInputMain && loggedUserName) authorInputMain.value = loggedUserName;
+  if (authorInputMain && loggedUserName) {
+    authorInputMain.value = loggedUserName;
+    authorInputMain.readOnly = true;
+  }
 
   function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
   function el(tag, className, text) {
@@ -31,7 +34,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   function cleanLong(value) { return CSAuth.cleanText(value, 1000); }
   function roleLabel(role) { return (role === 'Teacher' || role === 'Admin') ? 'Faculty' : ''; }
-  function currentRole() { return isAdmin ? 'Admin' : (String(session.role || '').toLowerCase() === 'teacher' ? 'Teacher' : 'Student'); }
+  function currentRole() {
+    const role = String(session.role || '').toLowerCase();
+    return role === 'admin' ? 'Admin' : (role === 'teacher' ? 'Teacher' : 'Student');
+  }
   function timestamp() { return new Date().toLocaleString(); }
 
   function renderQueries(dataSnapshot) {
@@ -128,6 +134,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     author.className = 'forum-input';
     author.placeholder = 'Your Name';
     author.value = loggedUserName;
+    author.readOnly = true;
     author.maxLength = 80;
     author.style.padding = '0.5rem 1rem';
     author.style.marginBottom = '0.5rem';
@@ -184,12 +191,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     forumRef.child(queryKey).child('answers').push({
-      author,
+      author: loggedUserName,
       role: currentRole(),
       text,
       timestamp: timestamp(),
       regNo: session.regNo
-    }).then(() => { textInput.value = ''; });
+    }).then(() => { textInput.value = ''; }).catch(error => {
+      console.error('Forum answer could not be posted:', error);
+      alert('Your answer could not be posted. Check your connection and account permissions.');
+    });
   }
 
   function deleteQuery(key) {
@@ -204,16 +214,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   queryForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const authorName = CSAuth.cleanText(document.getElementById('author-name').value || loggedUserName, 80);
     const queryContent = cleanLong(document.getElementById('query-content').value || '');
 
-    if (!authorName || !queryContent) {
-      alert('Please fill in both name and query.');
+    if (!loggedUserName || !queryContent) {
+      alert('Enter a query before posting.');
       return;
     }
 
     forumRef.push({
-      author: authorName,
+      author: loggedUserName,
       role: currentRole(),
       text: queryContent,
       timestamp: timestamp(),
@@ -221,6 +230,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }).then(() => {
       queryForm.reset();
       if (authorInputMain && loggedUserName) authorInputMain.value = loggedUserName;
+    }).catch(error => {
+      console.error('Forum query could not be posted:', error);
+      alert('Your query could not be posted. Check your connection and account permissions.');
     });
   });
 });
