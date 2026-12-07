@@ -1,10 +1,10 @@
-> **Deployment prerequisite:** The registration-number/password form now signs in through Firebase Authentication. Before deploying this version, enable Email/Password sign-in, migrate and verify the existing accounts and trusted `authUsers` mappings, remove legacy plaintext password fields, and apply the Realtime Database rules below. The site intentionally does not fall back to browser-side password checks or browser-stored role claims. Until migration is complete, existing users will not be able to sign in through this version.
+> **Current deployment warning — read before following this document:** The active Phase 4 website uses the legacy registration-number/password login because the department chose to keep the old login method. It does **not** currently use Firebase Authentication. The migration steps below describe a future migration path only. Do not enable Firebase Email/Password, run `scripts/migrate-auth.cjs`, or deploy `database.rules.json` as part of the current setup without first planning and testing a deliberate authentication migration. Those steps can break the current login. See [FIREBASE_SECURITY_NOTES.md](FIREBASE_SECURITY_NOTES.md) for the current compatibility and security limitations.
 
 ---
 
 # Firebase Authentication and private database setup
 
-The website uses Firebase Authentication (Email/Password) plus Firebase Realtime Database. Registration numbers are converted to Firebase Auth aliases by the login form. There is **no student sign-up, self-enrollment, or invitation-code activation feature**. Student accounts are provisioned by the department administrator.
+The website uses Firebase Authentication (Email/Password) plus Firebase Realtime Database. There is **no student sign-up, self-enrollment, or invitation-code activation feature**. Student accounts are provisioned by the department administrator.
 
 ## 1. Back up the existing database
 
