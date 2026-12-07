@@ -1,13 +1,89 @@
 
 /* Phase 4: refined navigation, profile card and semester switcher. */
+.masthead { gap:.75rem; min-width:0; }
+.site-nav { min-width:0; }
 .nav-dropdown { position:relative; }
-.nav-dropdown-menu { transform-origin:top center; opacity:0; visibility:hidden; transform:translateY(8px) scale(.98); transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1),visibility .18s; }
-.nav-dropdown.open .nav-dropdown-menu { opacity:1; visibility:visible; transform:translateY(0) scale(1); }
+.nav-dropdown-menu {
+ display:flex!important;
+ transform-origin:top center;
+ opacity:0!important;
+ visibility:hidden!important;
+ pointer-events:none;
+ transform:translateY(8px) scale(.98);
+ transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1),visibility .18s;
+}
+.nav-dropdown.open .nav-dropdown-menu {
+ opacity:1!important;
+ visibility:visible!important;
+ pointer-events:auto;
+ transform:translateY(0) scale(1);
+}
 .department-menu .nav-dropdown-menu { min-width:210px; }
 .menu-toggle span { transition:transform .28s ease,opacity .2s ease; transform-origin:center; }
 .menu-toggle.is-open span:first-child { transform:translateY(7px) rotate(45deg); }
 .menu-toggle.is-open span:nth-child(2) { opacity:0; transform:scaleX(.2); }
 .menu-toggle.is-open span:last-child { transform:translateY(-7px) rotate(-45deg); }
+.portal-entry-link[hidden] { display:none!important; }
+html:not(.auth-ready) .portal-entry-link { visibility:hidden!important; }
+.menu-toggle:focus-visible,.nav-dropdown-trigger:focus-visible,.site-nav a:focus-visible {
+ outline:3px solid var(--red);
+ outline-offset:3px;
+}
+
+@media(min-width:1201px) {
+ .nav-dropdown:hover .nav-dropdown-menu {
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto;
+  transform:translateY(0) scale(1);
+ }
+}
+
+@media(max-width:1200px) {
+ .masthead { gap:.5rem; }
+ .menu-toggle { display:flex!important; }
+ .site-nav {
+  position:absolute!important;
+  top:calc(100% + .5rem)!important;
+  right:max(1rem,env(safe-area-inset-right, 0px))!important;
+  left:max(1rem,env(safe-area-inset-left, 0px))!important;
+  width:auto!important;
+  max-width:calc(100vw - 2rem);
+  max-height:calc(100vh - 140px)!important;
+  max-height:calc(100dvh - 140px)!important;
+  box-sizing:border-box;
+  overscroll-behavior:contain;
+  display:none!important;
+ }
+ .site-nav.active { display:flex!important; }
+ .nav-dropdown-menu {
+  display:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto;
+  transform:none;
+  transition:none;
+ }
+ .nav-dropdown.open .nav-dropdown-menu,
+ .site-nav .nav-dropdown.open .nav-dropdown-menu { display:flex!important; }
+ .nav-dropdown:hover:not(.open) .nav-dropdown-menu,
+ .nav-dropdown:focus-within:not(.open) .nav-dropdown-menu { display:none!important; }
+ .nav-dropdown.open { gap:.25rem; }
+ .nav-dropdown-menu a { white-space:normal; }
+}
+
+@media(min-width:769px) {
+ .event-hero {
+  display:block;
+  width:auto!important;
+  max-width:min(100%,960px)!important;
+  height:auto!important;
+  max-height:min(65vh,640px)!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  object-fit:contain!important;
+ }
+}
 .public-community-panel { display:flex; justify-content:space-between; align-items:center; gap:2rem; padding:clamp(1.5rem,4vw,3rem); background:var(--color-white); border:1px solid var(--color-border); border-radius:var(--radius-lg); box-shadow:var(--shadow-md); }
 .public-community-panel h3 { font-family:var(--font-heading); color:var(--color-primary); font-size:clamp(1.5rem,3vw,2.2rem); margin:.75rem 0; }
 .public-community-panel p { color:var(--color-text-muted); max-width:620px; line-height:1.7; }

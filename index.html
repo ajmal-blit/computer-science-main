@@ -18,6 +18,7 @@
         rel="stylesheet" />
     <link href="style.css" rel="stylesheet" />
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
 <link rel="stylesheet" href="phase4.css">
@@ -48,7 +49,7 @@
                 </div>
             </div>
             <a href="download.html">App</a>
-            <a href="https://time-table-cs.vercel.app/" target="_blank" rel="noopener">Schedules</a>
+            <a href="https://time-table-cs.vercel.app/" target="_blank" rel="noopener noreferrer">Timetable</a>
         </nav>
         <div class="nav-actions"><button class="login-pill logout-btn">Login</button><button aria-label="Open menu"
                 class="menu-toggle" type="button"><span></span><span></span><span></span></button></div>
@@ -59,25 +60,14 @@
         <h2>Teachers<br />and Sections.</h2>
         <div class="drawer-columns">
             <section>
-                <h3>Faculty Menu</h3><a href="#faculties-section"><b>Seetha Miss</b><span>Head of
-                        Department</span></a><a href="#faculties-section"><b>Suhani Miss</b><span>Tutor And DBMS
-                        Handler</span></a><a href="#faculties-section"><b>Varna Miss</b><span>CN
-                        Handler</span></a><a href="#faculties-section"><b>Hiba Miss</b><span>PYTHON
-                        Handler</span></a><a href="#faculties-section"><b>Visalakshi Miss</b><span>MALAYALAM
-                        Handler</span></a><a href="#faculties-section"><b>Yoonus Sir</b><span>ARABIC
-                        Handler</span></a><a href="#faculties-section"><b>Shahul Sir</b><span>ENGLISH
-                        Handler</span></a><a href="#faculties-section"><b>Shaheen Sir</b><span>ENGLISH
-                        Handler</span></a>
-                        
-            </section>
-            <section>
-                <h3>Section Menu</h3><a href="#about-section"><b>About</b><span>Department vision</span></a><a
-                    href="#faculties-section"><b>Faculties</b><span>Teacher cards</span></a><a
-                    href="#students-section"><b>Students</b><span>Class register</span></a><a
+                <h3>Department Sections</h3><a href="#about-section"><b>About</b><span>Department vision</span></a><a
+                    href="#faculties-section"><b>Faculty Board</b><span>Teaching team</span></a><a
+                    href="#students-section"><b>Student Community</b><span>Department community</span></a><a
                     href="events.html"><b>Events</b><span>Event slides</span></a><a
                     href="resources.html"><b>Resources</b><span>Notes, syllabus, labs</span></a><a
                     href="download.html"><b>Download App</b><span>PWA &amp; APK</span></a><a
                     href="forum.html"><b>Forum</b><span>Queries and answers</span></a>
+
             </section>
         </div>
     </aside>
@@ -86,22 +76,20 @@
     <main>
         <section class="hero-brutalist">
             <div class="hero-main-text">
-                <div class="official-badge">★ Official Portal</div>
+                <div class="department-badge">★ Department Portal</div>
                 <h1>Computer<br><span class="highlight-red">Science</span><br>Dept.</h1>
-                <p class="hero-desc">Welcome to the official Computer Science Department portal — a student-built
+                <p class="hero-desc">Welcome to the Computer Science Department portal — a student-built
                     digital hub for resources, events, insights, forum discussions, and academic updates.</p>
                 <div class="cta-row"><a href="resources.html">Browse Resources →</a><a href="#about-section">Read the
                         Vision</a></div>
             </div>
             <div class="hero-stats-sidebar">
-                <div class="stat-block-heavy"><strong>19</strong><span>Total Students</span></div>
+                <div class="stat-block-heavy"><strong>Private</strong><span>Student Records · Sign in required</span></div>
                 <div class="stat-block-heavy"><strong>08</strong><span>Faculty Members</span></div>
                 <div class="stat-block-heavy" style="background: var(--ink); color: var(--paper);">
                     <strong>03</strong><span style="color:var(--paper)">Conducted Events</span></div>
                 <div class="stat-block-heavy" style="background: var(--red); color: var(--paper);">
-                    <strong>9.286</strong><span style="color:var(--paper)">First Semester Highest Sgpa</span></div>
-                <div class="stat-block-heavy"><strong>8.524</strong><span style="color:var(--paper)">Second Semester Highest Sgpa</span></div></div>
-                
+                    <strong>Insights</strong><span style="color:var(--paper)">Published Academic Results</span></div>
             </div>
         </section>
         <section class="ticker">
@@ -202,13 +190,13 @@
         <section class="issues-section" id="students-section">
   <div class="section-head">
     <div><p class="eyebrow">Our Community</p><h2>Built Together.</h2></div>
-    <a href="login.html">Student Portal →</a>
+    <a class="portal-entry-link" href="login.html">Enter Student Portal →</a>
   </div>
   <div class="public-community-panel">
     <div><span class="community-mark">CS</span><h3>A connected department, one shared space.</h3>
       <p>Meet the department, explore our work, and stay connected through events, learning resources and student-led projects.</p>
     </div>
-    <a class="community-portal-link" href="login.html">Access the Student Portal <span>↗</span></a>
+    <a class="community-portal-link portal-entry-link" href="login.html">Enter Student Portal <span>↗</span></a>
   </div>
 </section>
         <section class="join-section">

@@ -4,15 +4,19 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Download App & PWA | Computer Science Department</title>
-<meta name="description" content="Download the official CS Department Portal Progressive Web App (PWA) or direct Android APK."/>
+<meta name="description" content="Download the CS Department Portal Progressive Web App (PWA) or Android APK."/>
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#0F3B2E">
 <link rel="icon" type="image/png" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <!-- Fonts -->
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
 <link href="style.css" rel="stylesheet"/>
+<link rel="stylesheet" href="phase4.css"/>
 </head>
 <body class="show ultra-page page-download">
 
@@ -79,7 +83,7 @@
     <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 2rem 1.25rem;">
         
         <section class="page-cover ultra-replica-cover" data-page="download">
-            <div class="cover-kicker">Mobile &amp; Desktop Application · Official Hub</div>
+            <div class="cover-kicker">Mobile &amp; Desktop Application · Department Hub</div>
             <h1>Get The App<span>.</span></h1>
             <p>Install the CS Dept Portal directly onto your phone or computer. Instant offline notes, event updates, and forum access.</p>
             <div class="cover-stats"><b>PWA 2.0</b><b>OFFLINE READY</b><b>ANDROID APK</b></div>
@@ -89,7 +93,7 @@
 
         <section class="hero-brutalist full-width" style="margin-bottom: 3rem;">
             <div class="hero-main-text">
-                <div class="official-badge" style="margin: 0 auto 1.5rem; background: var(--green); color: #fff;">★ Universal Portal App</div>
+                <div class="department-badge" style="margin: 0 auto 1.5rem; background: var(--green); color: #fff;">★ Universal Portal App</div>
                 <h2 class="massive-heading" style="margin:0;">Instant Access.<br>Any Device.</h2>
             </div>
         </section>
@@ -231,7 +235,7 @@
     </div>
     <div style="flex:1;min-width:280px;">
         <div style="background:rgba(255,255,255,0.05);border:2px solid var(--ink);border-radius:12px;padding:1.5rem;margin-bottom:1rem;">
-            <b style="font-family:'DM Serif Display',serif;font-size:1.4rem;display:block;margin-bottom:0.4rem;color:var(--yellow)">Official PWA v2.0</b>
+            <b style="font-family:'DM Serif Display',serif;font-size:1.4rem;display:block;margin-bottom:0.4rem;color:var(--yellow)">Department PWA v2.0</b>
             <p style="margin:0;font-size:0.9rem;line-height:1.5;">This portal application is built with modern progressive web standards to give every student an instant, native app experience.</p>
         </div>
     </div>
@@ -246,5 +250,6 @@
 <script src="cjp-exact.js"></script>
 <script src="final-polish.js"></script>
 <script src="pwa-client.js"></script>
+<script src="nav-upgrade.js"></script>
 </body>
 </html>

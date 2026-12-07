@@ -20,10 +20,10 @@
     "cs_department_forum_queries_global": {
       ".read": "auth != null && root.child('authUsers').child(auth.uid).exists()",
       "$queryId": {
-        ".write": "auth != null && (root.child('authUsers').child(auth.uid).child('role').val() === 'admin' || (!data.exists() && newData.child('regNo').val() === root.child('authUsers').child(auth.uid).child('regNo').val() && newData.child('text').isString()))",
+        ".write": "auth != null && (root.child('authUsers').child(auth.uid).child('role').val() === 'admin' || (!data.exists() && newData.child('regNo').val() === root.child('authUsers').child(auth.uid).child('regNo').val() && newData.child('author').val() === root.child('authUsers').child(auth.uid).child('name').val() && newData.child('role').val() === (root.child('authUsers').child(auth.uid).child('role').val() === 'teacher' ? 'Teacher' : 'Student') && newData.child('text').isString() && newData.child('text').val().length <= 1000))",
         "answers": {
           "$answerId": {
-            ".write": "auth != null && (root.child('authUsers').child(auth.uid).child('role').val() === 'admin' || (!data.exists() && newData.child('regNo').val() === root.child('authUsers').child(auth.uid).child('regNo').val() && newData.child('text').isString()))"
+            ".write": "auth != null && (root.child('authUsers').child(auth.uid).child('role').val() === 'admin' || (!data.exists() && newData.child('regNo').val() === root.child('authUsers').child(auth.uid).child('regNo').val() && newData.child('author').val() === root.child('authUsers').child(auth.uid).child('name').val() && newData.child('role').val() === (root.child('authUsers').child(auth.uid).child('role').val() === 'teacher' ? 'Teacher' : 'Student') && newData.child('text').isString() && newData.child('text').val().length <= 1000))"
           }
         }
       }

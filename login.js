@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const regNo = CSAuth.normalizeRegNo(regInput.value);
-    const password = String(passInput.value || '').trim();
+    const password = String(passInput.value || '');
     if (!CSAuth.isValidRegNo(regNo) || password.length < 1 || password.length > 128) {
       recordFailure();
       showError('Enter a valid registration number and password.');
@@ -68,16 +68,16 @@ document.addEventListener('DOMContentLoaded', () => {
       button.textContent = 'Access granted';
       window.location.replace(session.role === 'admin' ? 'dashboard.html' : 'index.html');
     } catch (error) {
-      console.error('Legacy sign-in failed:', error);
+      console.error('Firebase sign-in failed:', error);
       recordFailure();
-      if (error?.code === 'PERMISSION_DENIED' || error?.code === 'database/permission-denied') {
-        showError('The database rules are blocking the old login check. An administrator must review Realtime Database read permissions.');
-      } else if (error?.code === 'auth/network-request-failed') {
+      if (error?.code === 'auth/network-request-failed') {
         showError('Connection failed. Check your internet connection and try again.');
-      } else if (error?.code === 'auth/invalid-login-credentials') {
+      } else if (['auth/invalid-login-credentials', 'auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password'].includes(error?.code)) {
         showError('Invalid Registration Number or Password.');
+      } else if (error?.code === 'auth/invalid-user-mapping' || error?.code === 'auth/registration-mismatch') {
+        showError('This account is not correctly linked to a department profile. Please contact the department administrator.');
       } else {
-        showError('Unable to sign in. Check the database connection and try again.');
+        showError('Unable to sign in. Check your connection or contact the department administrator.');
       }
       setBusy(false);
       passInput.value = '';

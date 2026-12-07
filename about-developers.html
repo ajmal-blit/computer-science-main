@@ -10,8 +10,12 @@
 <link rel="icon" type="image/png" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
 <link href="style.css" rel="stylesheet"/>
+<link rel="stylesheet" href="phase4.css"/>
 </head>
 <body class="show ultra-page page-developers">
 
@@ -55,8 +59,8 @@
     <section class="page-cover ultra-replica-cover" data-page="developers">
         <div class="cover-kicker">Creators · Designers · Crew</div>
         <h1>The Developers<span>.</span></h1>
-        <p>Meet the team behind the official Computer Science Department portal.</p>
-        <div class="cover-stats"><b>CS</b><b>2025–2029</b><b>OFFICIAL</b></div>
+        <p>Meet the team behind the Computer Science Department portal.</p>
+        <div class="cover-stats"><b>CS</b><b>2025–2029</b><b>DEPARTMENT</b></div>
     </section>
     
     <div class="container" style="padding-top: 2rem !important;">
@@ -64,7 +68,7 @@
         
         <section class="hero-brutalist full-width" style="margin-top: 2rem;">
             <div class="hero-main-text">
-                <div class="official-badge" style="margin: 0 auto 1.5rem;">★ Behind The Code</div>
+                <div class="department-badge" style="margin: 0 auto 1.5rem;">★ Behind The Code</div>
                 <h2 class="massive-heading" style="margin:0;">Meet The<br>Team.</h2>
             </div>
         </section>
@@ -72,23 +76,16 @@
         <div class="resources-grid" style="margin-top: 3rem;">
             <!-- Lead Developer -->
             <div class="resource-section" style="border-top: 8px solid var(--red);">
-                <p class="eyebrow" style="color: var(--red);">Lead Developer</p>
+                <p class="eyebrow" style="color: var(--red);">Co-Lead Developer</p>
                 <h2 style="font-size: 2.5rem; margin-top: 0.5rem; border-bottom: none;">Ajmal NT</h2>
-                <p style="font-weight: 500; color: var(--muted); font-size: 1.1rem; line-height: 1.6;">Full-stack development, UI/UX design, and core system architecture for the department portal.</p>
+                <p style="font-weight: 500; color: var(--muted); font-size: 1.1rem; line-height: 1.6;">Ajmal leads the portal's architecture and builds the features that bring its student services together.</p>
             </div>
 
             <!-- Co-Developer -->
             <div class="resource-section" style="border-top: 8px solid var(--red);">
-                <p class="eyebrow" style="color: var(--red);">Lead Developer</p>
+                <p class="eyebrow" style="color: var(--red);">Co-Lead Developer</p>
                 <h2 style="font-size: 2.5rem; margin-top: 0.5rem; border-bottom: none;">Muhammed Aflah A</h2>
-                <p style="font-weight: 500; color: var(--muted); font-size: 1.1rem; line-height: 1.6;">Frontend layout structuring, content integration, and responsive design testing.</p>
-            </div>
-
-            <!-- Other Crews -->
-            <div class="resource-section" style="border-top: 8px solid var(--ink);">
-                <p class="eyebrow" style="color: var(--ink);">Other Crews</p>
-                <h2 style="font-size: 2.5rem; margin-top: 0.5rem; border-bottom: none;">Muhammed Shaheer</h2>
-                <p style="font-weight: 500; color: var(--muted); font-size: 1.1rem; line-height: 1.6;">Event management, QA testing, and student outreach assistance.</p>
+                <p style="font-weight: 500; color: var(--muted); font-size: 1.1rem; line-height: 1.6;">Aflah shapes the site's page layouts and content, then checks that the experience works across screen sizes.</p>
             </div>
         </div>
     </div>
@@ -124,5 +121,6 @@
 <script src="cjp-exact.js"></script>
 <script src="final-polish.js"></script>
 <script src="pwa-client.js"></script>
+<script src="nav-upgrade.js"></script>
 </body>
 </html>
