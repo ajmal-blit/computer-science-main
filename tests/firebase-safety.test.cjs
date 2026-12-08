@@ -125,8 +125,15 @@ test('emulator configuration is accepted only as an explicit complete selection'
   const target = resolveMigrationEnvironment(validMigrationEnvironment());
   assert.equal(target.environment, 'local-emulator');
   assert.equal(target.projectId, EMULATOR_PROJECT_ID);
+  assert.equal(target.databaseUrl, 'http://127.0.0.1:9000/?ns=demo-cs-dept-local-default-rtdb');
   assert.equal(target.databaseUrl, DATABASE_EMULATOR_URL);
   assert.equal(target.authEmailDomain, 'demo-cs-dept-local.test');
+});
+
+test('Firebase CLI default project is the local demo emulator, never production', () => {
+  const firebaseRc = JSON.parse(fs.readFileSync(path.join(repository, '.firebaserc'), 'utf8'));
+  assert.equal(firebaseRc.projects.default, EMULATOR_PROJECT_ID);
+  assert.notEqual(firebaseRc.projects.default, PRODUCTION_PROJECT_ID);
 });
 
 test('implicit credentials and project overrides are rejected', () => {
@@ -253,4 +260,124 @@ test('an already initialized production app is rejected on localhost', () => {
   };
   const { auth } = loadBrowserAuth({ hostname: 'localhost', search: '?firebaseEnv=emulator', firebase: sdk });
   assert.throws(() => auth.initFirebase(), /Existing Firebase app does not match/);
+});
+
+test('migration roleFor preserves student, teacher, and admin roles and rejects invalid roles', () => {
+  const { roleFor } = require('../scripts/migrate-auth.cjs');
+  assert.equal(roleFor('GVAZSCS001', { role: 'student' }), 'student');
+  assert.equal(roleFor('GVAZSCS002', { role: 'Teacher' }), 'teacher');
+  assert.equal(roleFor('GVAZSCS003', { role: 'ADMIN' }), 'admin');
+  assert.equal(roleFor('GVAZSCS004', {}), 'student');
+  assert.equal(roleFor('ADMIN', {}), 'admin');
+  assert.equal(roleFor('ADMIN', { role: 'admin' }), 'admin');
+  assert.throws(() => roleFor('GVAZSCS005', { role: 'moderator' }), /Unsupported role/);
+  assert.throws(() => roleFor('ADMIN', { role: 'student' }), /Unsupported role/);
+});
+
+test('migration preserves teacher/student/admin roles, rejects invalid roles, and never overwrites existing mappings', async () => {
+  const { runMigration } = require('../scripts/migrate-auth.cjs');
+  const environment = resolveMigrationEnvironment(validMigrationEnvironment());
+
+  const makeMockAdmin = (dbState, authUsers = new Map()) => {
+    const writes = [];
+    const createdAuth = [];
+    const removed = [];
+    return {
+      writes,
+      createdAuth,
+      removed,
+      initializeApp() {},
+      auth() {
+        return {
+          async getUserByEmail(email) {
+            if (!authUsers.has(email)) {
+              const err = new Error('not found');
+              err.code = 'auth/user-not-found';
+              throw err;
+            }
+            return authUsers.get(email);
+          },
+          async createUser(payload) {
+            const user = { uid: `uid-${payload.email}`, email: payload.email };
+            authUsers.set(payload.email, user);
+            createdAuth.push(payload);
+            return user;
+          }
+        };
+      },
+      database() {
+        return {
+          ref(pathName) {
+            return {
+              async once() {
+                if (pathName === 'globalStudentDB') return { val: () => dbState.globalStudentDB };
+                if (pathName === 'authUsers') return { val: () => dbState.authUsers };
+                if (pathName.startsWith('authUsers/')) {
+                  const uid = pathName.slice('authUsers/'.length);
+                  return { val: () => dbState.authUsers[uid] || null };
+                }
+                return { val: () => null };
+              },
+              async set(val) {
+                writes.push({ pathName, val });
+                if (pathName.startsWith('authUsers/')) {
+                  dbState.authUsers[pathName.slice('authUsers/'.length)] = val;
+                }
+              },
+              async remove() { removed.push(pathName); }
+            };
+          }
+        };
+      }
+    };
+  };
+
+  const dbState = {
+    globalStudentDB: {
+      ADMIN: { name: 'Dept Admin', role: 'admin', password: 'synth-password-1' },
+      GVAZSCS901: { name: 'Synth Student', role: 'student', password: 'synth-password-2' },
+      GVAZSCS902: { name: 'Synth Teacher', role: 'teacher', password: 'synth-password-3' }
+    },
+    authUsers: {
+      'uid-existing': { regNo: 'GVAZSCS901', name: 'Existing Student', role: 'student' }
+    }
+  };
+  const existingAuth = new Map([
+    ['gvazscs901@demo-cs-dept-local.test', { uid: 'uid-existing', email: 'gvazscs901@demo-cs-dept-local.test' }]
+  ]);
+  const mockAdmin = makeMockAdmin(dbState, existingAuth);
+  await runMigration(mockAdmin, environment, { apply: true, removeLegacyPasswords: false });
+
+  assert.equal(mockAdmin.createdAuth.length, 2, 'only ADMIN and GVAZSCS902 Auth users are created');
+  assert.equal(mockAdmin.writes.some((w) => w.pathName === 'authUsers/uid-existing'), false, 'existing mapping is never overwritten');
+  assert.equal(dbState.authUsers['uid-gvazscs902@demo-cs-dept-local.test'].role, 'teacher', 'teacher role is preserved');
+  assert.equal(dbState.authUsers['uid-admin@demo-cs-dept-local.test'].role, 'admin', 'admin role is preserved');
+
+  // Invalid role must fail before creating Auth accounts or writing mappings.
+  const badState = {
+    globalStudentDB: { GVAZSCS903: { name: 'Bad Role', role: 'principal', password: 'synth-password-4' } },
+    authUsers: {}
+  };
+  const badAdmin = makeMockAdmin(badState);
+  await assert.rejects(
+    runMigration(badAdmin, environment, { apply: true, removeLegacyPasswords: false }),
+    /Unsupported role/
+  );
+  assert.equal(badAdmin.createdAuth.length, 0);
+  assert.equal(badAdmin.writes.length, 0);
+
+  // Conflicting existing mapping role must fail without overwriting.
+  const conflictState = {
+    globalStudentDB: { GVAZSCS904: { name: 'Teacher Now', role: 'teacher', password: 'synth-password-5' } },
+    authUsers: { 'uid-conflict': { regNo: 'GVAZSCS904', name: 'Old', role: 'student' } }
+  };
+  const conflictAuth = new Map([
+    ['gvazscs904@demo-cs-dept-local.test', { uid: 'uid-conflict', email: 'gvazscs904@demo-cs-dept-local.test' }]
+  ]);
+  const conflictAdmin = makeMockAdmin(conflictState, conflictAuth);
+  await assert.rejects(
+    runMigration(conflictAdmin, environment, { apply: true, removeLegacyPasswords: false }),
+    /role conflicts/
+  );
+  assert.equal(conflictAdmin.writes.length, 0);
 });

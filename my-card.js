@@ -87,6 +87,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         showProfile({}, selected);
         return;
       }
+      records[selected] = data;
       showProfile(data, selected);
       status.textContent = '';
     } catch (error) {
@@ -134,8 +135,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     adminTools.hidden = false;
     editor.hidden = false;
     try {
-      const snapshot = await root.once('value');
-      records = snapshot.val() || {};
+      const keys = await CSAuth.getShallowKeys('globalStudentDB');
+      const studentIds = keys.filter((id) => id !== 'ADMIN');
+      const nameSnapshots = await Promise.all(
+        studentIds.map((id) => root.child(id).child('name').once('value'))
+      );
+      records = {};
+      studentIds.forEach((id, idx) => {
+        records[id] = { name: nameSnapshots[idx].val() || id };
+      });
       renderAdminOptions();
       await loadSelected();
     } catch (error) {

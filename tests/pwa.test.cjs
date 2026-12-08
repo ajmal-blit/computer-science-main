@@ -30,7 +30,7 @@ function createWorker(fetchImpl) {
   const cacheStorage = {
     open: async () => cache,
     match: async (key) => String(key).includes('offline.html') ? offlineResponse : undefined,
-    keys: async () => ['csdept-portal-cache-v10', 'another-app-cache'],
+    keys: async () => ['csdept-portal-cache-v11', 'another-app-cache'],
     delete: async (key) => { deletedCaches.push(key); return true; }
   };
   let skipWaitingCalls = 0;
@@ -83,7 +83,7 @@ test('service worker compiles and precaches only existing public static resource
     assert.ok(fs.existsSync(path.join(ROOT, url.slice(2))), `${url} exists`);
     assert.doesNotMatch(url, /dashboard|forum|login|student-data|security\.js|globalStudentDB|authUsers/i, `${url} is not a sensitive page/data resource`);
   }
-  assert.match(workerSource, /csdept-portal-cache-v11/);
+  assert.match(workerSource, /csdept-portal-cache-v12/);
 });
 
 test('service worker cleanup deletes only older caches owned by this app', async () => {
@@ -91,7 +91,7 @@ test('service worker cleanup deletes only older caches owned by this app', async
   let activation;
   worker.listeners.activate({ waitUntil: (promise) => { activation = promise; } });
   await activation;
-  assert.deepEqual(worker.deletedCaches, ['csdept-portal-cache-v10']);
+  assert.deepEqual(worker.deletedCaches, ['csdept-portal-cache-v11']);
 });
 
 test('service worker does not cache navigation responses and returns public offline fallback', async () => {
@@ -154,6 +154,14 @@ test('service worker caches only safe allowlisted static responses and waits for
   assert.equal(worker.skipWaitingCalls(), 1, 'skipWaiting is called only after the explicit client message');
 });
 
+test('PWA update UI requires user approval before activating and reloading a new worker', () => {
+  const client = read('pwa-client.js');
+  assert.match(client, /registration\.waiting\.postMessage\(\{ type: 'SKIP_WAITING' \}\)/);
+  assert.match(client, /if \(updateApproved && !reloadStarted\)[\s\S]*window\.location\.reload\(\)/);
+  assert.match(client, /data-pwa-dismiss[\s\S]*notice\.remove\(\)/);
+  assert.match(client, /Reload to update[\s\S]*Later/);
+});
+
 test('application HTML pages have mobile viewport and manifest metadata', () => {
   const pages = fs.readdirSync(ROOT).filter((name) => name.endsWith('.html') && !['googleaeb8e3d9f39368da.html', 'offline.html'].includes(name));
   assert.ok(pages.length >= 12);
@@ -161,6 +169,7 @@ test('application HTML pages have mobile viewport and manifest metadata', () => 
     const html = read(page);
     assert.match(html, /<meta[^>]+name=["']viewport["'][^>]*>/i, `${page} viewport`);
     assert.match(html, /<link[^>]+rel=["']manifest["'][^>]+href=["']manifest\.json["']/i, `${page} manifest`);
+    assert.match(html, /<script\s+src=["']pwa-client\.js["']><\/script>/i, `${page} loads pwa-client.js`);
   }
   assert.match(read('phase6.css'), /@media\s*\(max-width:\s*680px\)/i);
   assert.match(read('phase6.css'), /min-height:\s*44px\s*!important/);

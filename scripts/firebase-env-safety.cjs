@@ -4,7 +4,7 @@ const PRODUCTION_PROJECT_ID = 'cs-database-42dd0';
 const EMULATOR_PROJECT_ID = 'demo-cs-dept-local';
 const AUTH_EMULATOR_HOST = '127.0.0.1:9099';
 const DATABASE_EMULATOR_HOST = '127.0.0.1:9000';
-const DATABASE_EMULATOR_URL = 'http://127.0.0.1:9000/?ns=demo-cs-dept-local';
+const DATABASE_EMULATOR_URL = 'http://127.0.0.1:9000/?ns=demo-cs-dept-local-default-rtdb';
 
 const CREDENTIAL_OR_PROJECT_OVERRIDES = [
   'GOOGLE_APPLICATION_CREDENTIALS',

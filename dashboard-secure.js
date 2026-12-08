@@ -11,12 +11,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   let currentUser = null;
   let isAdmin = false;
   let firebaseReady = false;
+  let taskMutationInFlight = false;
+  let txState = 'idle';
+  let browserOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+  let rtdbConnected = null;
+  let connectivityBound = false;
+  let counterTimer = null;
 
   const adminSection = document.getElementById('admin-section');
   const studentSelect = document.getElementById('student-select');
   const taskInput = document.getElementById('task-input');
+  const pushTaskBtn = document.getElementById('push-task-btn');
 
   const allowedStatus = new Set(['pending', 'submitted']);
+  const STUDENT_FIELDS = ['name', 'sgpa', 'attendance', 'grades', 'tasks'];
 
   function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
   function el(tag, className, text) {
@@ -27,23 +35,109 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   function safeTaskText(value) { return CSAuth.cleanText(value, 250); }
 
-  function getLocalUser() {
-    if (!window.CSLocalData || typeof CSLocalData.getStudent !== 'function') return null;
-    return CSLocalData.getStudent(regNo);
-  }
-
-  function getLocalDB() {
-    if (!window.CSLocalData || typeof CSLocalData.getAllStudents !== 'function') return {};
-    return CSLocalData.getAllStudents();
-  }
-
-  function showDashboardNotice(message) {
+  function ensureNoticeNode() {
     const tasks = document.getElementById('task-container');
-    if (!tasks || document.getElementById('dashboard-notice')) return;
-    const notice = el('div', 'list-item', message);
-    notice.id = 'dashboard-notice';
-    notice.style.color = 'var(--muted)';
-    tasks.appendChild(notice);
+    if (!tasks || !tasks.parentNode) return null;
+    let notice = document.getElementById('dashboard-notice');
+    if (!notice) {
+      notice = el('p', 'profile-status', '');
+      notice.id = 'dashboard-notice';
+      notice.setAttribute('role', 'status');
+      notice.style.color = 'var(--muted)';
+      notice.style.marginBottom = '12px';
+      tasks.parentNode.insertBefore(notice, tasks);
+    }
+    return notice;
+  }
+
+  function isOffline() {
+    return !browserOnline || rtdbConnected === false;
+  }
+
+  function syncTaskControls() {
+    if (pushTaskBtn) {
+      pushTaskBtn.disabled = taskMutationInFlight;
+      if (taskMutationInFlight) {
+        pushTaskBtn.textContent = txState === 'waiting_for_connection' ? 'WAITING FOR CONNECTION…' : 'SAVING…';
+      } else {
+        pushTaskBtn.textContent = 'PUSH NEW TASK';
+      }
+    }
+    if (typeof document.querySelectorAll === 'function') {
+      document.querySelectorAll('#task-container .btn-status, #task-container .btn-remove').forEach((btn) => {
+        btn.disabled = taskMutationInFlight;
+      });
+    }
+  }
+
+  function showDashboardNotice(message, state = txState) {
+    const notice = ensureNoticeNode();
+    if (!notice) return;
+    notice.dataset.txState = state;
+    notice.textContent = message || '';
+    notice.hidden = !message;
+  }
+
+  function clearDashboardNotice() {
+    txState = 'idle';
+    const notice = document.getElementById('dashboard-notice');
+    if (notice) {
+      notice.dataset.txState = 'idle';
+      notice.textContent = '';
+      notice.hidden = true;
+    }
+  }
+
+  function setTxState(nextState, message) {
+    txState = nextState;
+    showDashboardNotice(message, nextState);
+    syncTaskControls();
+  }
+
+  function bindConnectivityListeners(db) {
+    if (connectivityBound) return;
+    connectivityBound = true;
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('offline', () => {
+        browserOnline = false;
+        if (taskMutationInFlight) {
+          setTxState('waiting_for_connection', 'Waiting for connection — your task update is queued by Firebase and will commit automatically once reconnected.');
+        } else if (isAdmin) {
+          setTxState('idle', 'You are offline. Task changes will wait for connection before saving.');
+        }
+      });
+      window.addEventListener('online', () => {
+        browserOnline = true;
+        if (taskMutationInFlight && txState === 'waiting_for_connection') {
+          setTxState('submitting', 'Connection restored — completing queued task update…');
+        } else if (!taskMutationInFlight && txState === 'idle' && rtdbConnected !== false) {
+          clearDashboardNotice();
+        }
+      });
+    }
+    try {
+      const connRef = db.ref('.info/connected');
+      if (connRef && typeof connRef.on === 'function') {
+        connRef.on('value', (snap) => {
+          rtdbConnected = Boolean(snap.val());
+          if (!rtdbConnected) {
+            if (taskMutationInFlight) {
+              setTxState('waiting_for_connection', 'Waiting for connection — your task update is queued by Firebase and will commit automatically once reconnected.');
+            } else if (isAdmin && txState === 'idle') {
+              setTxState('idle', browserOnline
+                ? 'Waiting for Firebase connection. Task updates will queue until reconnected.'
+                : 'You are offline. Task changes will wait for connection before saving.');
+            }
+          } else if (taskMutationInFlight && txState === 'waiting_for_connection') {
+            setTxState('submitting', 'Connection restored — completing queued task update…');
+          } else if (!taskMutationInFlight && txState === 'idle' && browserOnline) {
+            clearDashboardNotice();
+          }
+        });
+      }
+    } catch (_) {
+      /* .info/connected listener is optional in restricted environments */
+    }
   }
 
   function setInitialUserUI(data) {
@@ -65,9 +159,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     grades.forEach((item) => {
       const row = el('div', 'list-item');
-      row.appendChild(el('span', '', CSAuth.cleanText(item.s, 80)));
-      const gradeText = String(item.g || '').toLowerCase() === 'null' ? 'Pending' : CSAuth.cleanText(item.g || 'Pending', 20);
-      const pill = el('span', 'grade-pill ' + getGradeStyle(item.g), gradeText);
+      row.appendChild(el('span', '', CSAuth.cleanText(item?.s, 80)));
+      const gradeText = String(item?.g || '').toLowerCase() === 'null' ? 'Pending' : CSAuth.cleanText(item?.g || 'Pending', 20);
+      const pill = el('span', 'grade-pill ' + getGradeStyle(item?.g), gradeText);
       row.appendChild(pill);
       subBox.appendChild(row);
     });
@@ -85,7 +179,81 @@ document.addEventListener('DOMContentLoaded', async () => {
     showDashboardNotice('Secure student data is unavailable. Check Firebase Authentication and database rules; local fallback data is disabled.');
   }
 
-  function initFirebaseDashboard() {
+  async function initAdminDashboard() {
+    if (adminSection) adminSection.style.display = 'flex';
+    const [adminNameSnap, keys] = await Promise.all([
+      dbRef.child(regNo).child('name').once('value').catch(() => null),
+      CSAuth.getShallowKeys('globalStudentDB')
+    ]);
+    const studentIds = keys.filter((id) => id !== 'ADMIN');
+    const nameSnapshots = await Promise.all(
+      studentIds.map((studentID) => dbRef.child(studentID).child('name').once('value'))
+    );
+    studentDB = {};
+    studentIds.forEach((studentID, idx) => {
+      studentDB[studentID] = { name: nameSnapshots[idx].val() || studentID, tasks: [] };
+    });
+    currentUser = {
+      name: (adminNameSnap && adminNameSnap.val()) || session.name || 'Department Admin',
+      role: 'admin'
+    };
+    populateAdminStudentSelect();
+    setInitialUserUI(currentUser);
+
+    if (!studentIds.length) {
+      showDashboardNotice('No student records found yet.');
+      return;
+    }
+
+    if (isOffline()) {
+      setTxState('idle', 'You are offline. Task changes will wait for connection before saving.');
+    } else {
+      clearDashboardNotice();
+    }
+    studentIds.forEach((studentID) => {
+      dbRef.child(studentID).child('tasks').on('value', (snapshot) => {
+        if (!studentDB[studentID]) studentDB[studentID] = { name: studentID };
+        studentDB[studentID].tasks = snapshot.val() || [];
+        window.renderTasks();
+      }, (error) => {
+        console.error('Admin task read denied:', error);
+        showDashboardNotice('Unable to refresh one or more student task lists. Check administrator permissions.');
+      });
+    });
+  }
+
+  function initStudentDashboard() {
+    if (adminSection) adminSection.style.display = 'none';
+    const recordState = {};
+    const seenFields = new Set();
+
+    STUDENT_FIELDS.forEach((field) => {
+      dbRef.child(regNo).child(field).on('value', (snapshot) => {
+        recordState[field] = snapshot.val();
+        seenFields.add(field);
+        if (seenFields.size < STUDENT_FIELDS.length) return;
+
+        const hasAnyField = STUDENT_FIELDS.some((key) => recordState[key] !== null && recordState[key] !== undefined);
+        if (!hasAnyField) {
+          currentUser = null;
+          studentDB = {};
+          setInitialUserUI({ name: session.name || 'Student', sgpa: 0, attendance: 0, grades: [], tasks: [] });
+          showDashboardNotice('Your student record is not available yet. Ask the administrator to complete your profile.');
+          return;
+        }
+
+        clearDashboardNotice();
+        currentUser = { ...recordState };
+        studentDB = { [regNo]: currentUser };
+        setInitialUserUI(currentUser);
+      }, (error) => {
+        console.error('Student dashboard read denied:', error);
+        loadLocalDashboard();
+      });
+    });
+  }
+
+  async function initFirebaseDashboard() {
     try {
       database = CSAuth.initFirebase();
       dbRef = database.ref('globalStudentDB');
@@ -97,34 +265,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     isAdmin = String(session.role || '').toLowerCase() === 'admin';
+    bindConnectivityListeners(database);
     if (isAdmin) {
-      if (adminSection) adminSection.style.display = 'flex';
-      dbRef.on('value', (snapshot) => {
-        studentDB = snapshot.val() || {};
-        currentUser = studentDB.ADMIN || { name: session.name || 'Department Admin', role: 'admin' };
-        populateAdminStudentSelect();
-        setInitialUserUI(currentUser);
-      }, (error) => {
+      try {
+        await initAdminDashboard();
+      } catch (error) {
         console.error('Admin dashboard read denied:', error);
         loadLocalDashboard();
-      });
+      }
       return;
     }
-
-    if (adminSection) adminSection.style.display = 'none';
-    dbRef.child(regNo).on('value', (snapshot) => {
-      currentUser = snapshot.val();
-      if (!currentUser) {
-        studentDB = {};
-        showDashboardNotice('Your student record is not available yet. Ask the administrator to complete your profile.');
-        return;
-      }
-      studentDB = { [regNo]: currentUser };
-      setInitialUserUI(currentUser);
-    }, (error) => {
-      console.error('Student dashboard read denied:', error);
-      loadLocalDashboard();
-    });
+    initStudentDashboard();
   }
 
   function populateAdminStudentSelect() {
@@ -153,11 +304,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     const taskBox = document.getElementById('task-container');
     clear(taskBox);
     if (isAdmin) {
+      let renderedCount = 0;
       Object.keys(studentDB).sort().forEach((studentID) => {
         if (studentID === 'ADMIN') return;
         const tasks = Array.isArray(studentDB[studentID]?.tasks) ? studentDB[studentID].tasks : [];
-        tasks.forEach((task, idx) => taskBox.appendChild(createTaskNode(task, studentID, idx, true)));
+        tasks.forEach((task, idx) => {
+          taskBox.appendChild(createTaskNode(task, studentID, idx, true));
+          renderedCount += 1;
+        });
       });
+      if (!renderedCount && taskBox) taskBox.appendChild(el('div', 'list-item', 'No tasks assigned yet.'));
     } else {
       const tasks = Array.isArray(studentDB[regNo]?.tasks) ? studentDB[regNo].tasks : [];
       if (!tasks.length && taskBox) taskBox.appendChild(el('div', 'list-item', 'No tasks assigned yet.'));
@@ -199,10 +355,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       const adminButtons = el('div', 'task-actions');
       const toggle = el('button', 'action-btn btn-status', 'TOGGLE');
       toggle.type = 'button';
-      toggle.addEventListener('click', () => window.toggleStatus(ownerID, idx));
+      toggle.disabled = taskMutationInFlight;
+      toggle.addEventListener('click', () => window.toggleStatus(ownerID, idx, toggle));
       const remove = el('button', 'action-btn btn-remove', 'REMOVE');
       remove.type = 'button';
-      remove.addEventListener('click', () => window.removeTask(ownerID, idx));
+      remove.disabled = taskMutationInFlight;
+      remove.addEventListener('click', () => window.removeTask(ownerID, idx, remove));
       adminButtons.append(toggle, remove);
       actions.appendChild(adminButtons);
     }
@@ -213,62 +371,149 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function ensureAdmin() {
     if (!isAdmin || !firebaseReady || !dbRef) {
-      alert('Admin Firebase access required.');
+      showDashboardNotice('Admin Firebase access required.');
       return false;
     }
     return true;
   }
 
-  window.pushTask = () => {
-    if (!ensureAdmin()) return;
-    const target = CSAuth.normalizeRegNo(studentSelect.value);
-    const text = safeTaskText(taskInput.value);
-    if (!target || !text) return;
+  async function runTaskTransaction(safeID, updater, triggerButton, messages) {
+    if (!ensureAdmin()) return false;
+    if (!CSAuth.isValidRegNo(safeID) || safeID === 'ADMIN') {
+      setTxState('failed', 'Select a valid student record before updating tasks.');
+      return false;
+    }
+    if (taskMutationInFlight) {
+      showDashboardNotice('A task update is already in progress. Please wait.');
+      return false;
+    }
+    taskMutationInFlight = true;
+    if (triggerButton) triggerButton.disabled = true;
+    if (isOffline()) {
+      setTxState('waiting_for_connection', 'Waiting for connection — your task update is queued by Firebase and will commit automatically once reconnected.');
+    } else {
+      setTxState('submitting', messages.pending || 'Saving task update…');
+    }
+    try {
+      const result = await dbRef.child(safeID).child('tasks').transaction(updater);
+      if (!result || result.committed !== true) {
+        setTxState('failed', messages.aborted || 'Task update was not applied because the task no longer exists or was unchanged.');
+        return false;
+      }
+      setTxState('committed', messages.success || 'Task updated.');
+      return true;
+    } catch (error) {
+      console.error(messages.failure, error);
+      setTxState('failed', (messages.failure || 'Could not update task.') + ' Check your connection and database permissions.');
+      return false;
+    } finally {
+      taskMutationInFlight = false;
+      if (triggerButton) triggerButton.disabled = false;
+      syncTaskControls();
+    }
+  }
 
-    const targetRef = dbRef.child(target).child('tasks');
-    targetRef.transaction((tasks) => {
-      const list = Array.isArray(tasks) ? tasks : [];
-      list.push({ text, status: 'pending' });
-      return list.slice(-100);
-    }).then(() => { taskInput.value = ''; });
+  window.pushTask = async () => {
+    const target = CSAuth.normalizeRegNo(studentSelect?.value);
+    const text = safeTaskText(taskInput?.value);
+    if (!target || !text) {
+      setTxState('failed', 'Select a student and enter task details before pushing.');
+      return false;
+    }
+    const ok = await runTaskTransaction(
+      target,
+      (tasks) => {
+        const list = Array.isArray(tasks) ? tasks.slice() : [];
+        list.push({ text, status: 'pending' });
+        return list.slice(-100);
+      },
+      pushTaskBtn,
+      {
+        pending: 'Assigning task…',
+        success: 'Task assigned successfully.',
+        aborted: 'Task assignment was not applied because the record changed concurrently.',
+        failure: 'Could not assign task.'
+      }
+    );
+    if (ok && taskInput) taskInput.value = '';
+    return ok;
+  };
+  pushTaskBtn?.addEventListener('click', window.pushTask);
+
+  window.toggleStatus = async (id, idx, triggerButton = null) => {
+    const safeID = CSAuth.normalizeRegNo(id);
+    if (!Number.isInteger(idx) || idx < 0) return false;
+    return runTaskTransaction(
+      safeID,
+      (tasks) => {
+        if (!Array.isArray(tasks) || idx >= tasks.length || !tasks[idx]) return;
+        return tasks.map((item, i) => (
+          i === idx
+            ? { ...item, status: item.status === 'pending' ? 'submitted' : 'pending' }
+            : item
+        ));
+      },
+      triggerButton,
+      {
+        pending: 'Updating task status…',
+        success: 'Task status updated.',
+        aborted: 'Task update was not applied because the task no longer exists or was unchanged.',
+        failure: 'Could not update task status.'
+      }
+    );
   };
 
-  window.toggleStatus = (id, idx) => {
-    if (!ensureAdmin()) return;
+  window.removeTask = async (id, idx, triggerButton = null) => {
+    if (!ensureAdmin()) return false;
+    if (!Number.isInteger(idx) || idx < 0) return false;
+    if (!confirm('Delete task?')) return false;
     const safeID = CSAuth.normalizeRegNo(id);
-    dbRef.child(safeID).child('tasks').transaction((tasks) => {
-      if (!Array.isArray(tasks) || !tasks[idx]) return tasks;
-      tasks[idx].status = tasks[idx].status === 'pending' ? 'submitted' : 'pending';
-      return tasks;
-    });
-  };
-
-  window.removeTask = (id, idx) => {
-    if (!ensureAdmin()) return;
-    if (!confirm('Delete task?')) return;
-    const safeID = CSAuth.normalizeRegNo(id);
-    dbRef.child(safeID).child('tasks').transaction((tasks) => {
-      if (!Array.isArray(tasks)) return tasks;
-      tasks.splice(idx, 1);
-      return tasks;
-    });
+    return runTaskTransaction(
+      safeID,
+      (tasks) => {
+        if (!Array.isArray(tasks) || idx >= tasks.length) return;
+        const next = tasks.slice();
+        next.splice(idx, 1);
+        return next;
+      },
+      triggerButton,
+      {
+        pending: 'Deleting task…',
+        success: 'Task deleted.',
+        aborted: 'Task deletion was not applied because the task no longer exists.',
+        failure: 'Could not delete task.'
+      }
+    );
   };
 
   function startCounters() {
-    document.querySelectorAll('.count-up').forEach((counter) => {
-      const target = Number(counter.getAttribute('data-target') || 0);
-      let count = 0;
-      const update = () => {
-        if (count < target) {
-          count += target / 40;
-          counter.textContent = counter.id === 'user-sgpa' ? count.toFixed(3) : Math.ceil(count) + '%';
-          setTimeout(update, 20);
-        } else {
-          counter.textContent = counter.id === 'user-sgpa' ? target.toFixed(3) : target + '%';
+    if (counterTimer !== null) {
+      clearTimeout(counterTimer);
+      counterTimer = null;
+    }
+    const counters = [...document.querySelectorAll('.count-up')];
+    const state = counters.map((counter) => ({
+      counter,
+      target: Number(counter.getAttribute('data-target') || 0),
+      count: 0
+    }));
+    const tick = () => {
+      let pending = false;
+      state.forEach((item) => {
+        if (item.count < item.target) {
+          item.count += item.target / 40;
+          if (item.count < item.target) {
+            pending = true;
+            item.counter.textContent = item.counter.id === 'user-sgpa' ? item.count.toFixed(3) : Math.ceil(item.count) + '%';
+            return;
+          }
         }
-      };
-      update();
-    });
+        item.counter.textContent = item.counter.id === 'user-sgpa' ? item.target.toFixed(3) : item.target + '%';
+      });
+      if (pending) counterTimer = setTimeout(tick, 20);
+      else counterTimer = null;
+    };
+    tick();
   }
 
   const observer = new IntersectionObserver((entries) => {
@@ -276,5 +521,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   }, { threshold: 0.1 });
   document.querySelectorAll('section').forEach((section) => observer.observe(section));
 
-  initFirebaseDashboard();
+  await initFirebaseDashboard();
 });

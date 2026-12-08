@@ -121,36 +121,66 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     const db = CSAuth.initFirebase();
     if (isAdmin) {
-      const [studentSnapshot, publishedSnapshot] = await Promise.all([
-        db.ref('globalStudentDB').once('value'),
-        db.ref('publicStudentInsights').once('value').catch(() => null)
+      let publishedStateVerified = false;
+      const [keys, publishedOutcome] = await Promise.all([
+        CSAuth.getShallowKeys('globalStudentDB'),
+        db.ref('publicStudentInsights').once('value')
+          .then((snapshot) => ({ ok: true, value: snapshot.val() }))
+          .catch((error) => ({ ok: false, error }))
       ]);
-      const records = studentSnapshot.val() || {};
-      publishedData = (publishedSnapshot && publishedSnapshot.val()) || {};
-      const students = Object.keys(records)
-        .filter(regNo => regNo !== 'ADMIN' && records[regNo] && typeof records[regNo].name === 'string')
-        .map(regNo => ({ name: CSAuth.cleanText(records[regNo].name, 100), sgpa: records[regNo].sgpa }))
-        .sort((a,b) => a.name.localeCompare(b.name));
+
+      const studentIds = keys.filter((regNo) => regNo !== 'ADMIN');
+      const fieldSnapshots = await Promise.all(
+        studentIds.map((regNo) => Promise.all([
+          db.ref(`globalStudentDB/${regNo}/name`).once('value'),
+          db.ref(`globalStudentDB/${regNo}/sgpa`).once('value')
+        ]))
+      );
+      const students = studentIds
+        .map((regNo, idx) => ({
+          name: fieldSnapshots[idx][0].val(),
+          sgpa: fieldSnapshots[idx][1].val()
+        }))
+        .filter((student) => typeof student.name === 'string')
+        .map((student) => ({ name: CSAuth.cleanText(student.name, 100), sgpa: student.sgpa }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      if (publishedOutcome.ok) {
+        publishedStateVerified = true;
+        publishedData = publishedOutcome.value || {};
+      } else {
+        console.error('Could not verify existing published insights:', publishedOutcome.error);
+        publishedData = {};
+      }
 
       // Semester 2 uses each student's existing sgpa field.
-      publishedData.semester2 = students.map(student => ({
+      publishedData.semester2 = students.map((student) => ({
         name: student.name,
         sgpa: student.sgpa !== null && student.sgpa !== undefined && student.sgpa !== '' && Number.isFinite(Number(student.sgpa))
           ? Number(student.sgpa) : null
       }));
 
-      // Semester 1 remains explicitly pending unless actual values were already published.
-      const oldSemester1 = dataRows(publishedData.semester1);
-      const oldByName = new Map(oldSemester1.map(row => [row.name.toLowerCase(), row.sgpa]));
-      publishedData.semester1 = students.map(student => ({
-        name: student.name,
-        sgpa: oldByName.has(student.name.toLowerCase()) ? oldByName.get(student.name.toLowerCase()) : null
-      }));
+      // Semester 1 remains explicitly pending only when existing published data was verified absent/pending.
+      if (publishedStateVerified) {
+        const oldSemester1 = dataRows(publishedData.semester1);
+        const oldByName = new Map(oldSemester1.map((row) => [row.name.toLowerCase(), row.sgpa]));
+        publishedData.semester1 = students.map((student) => ({
+          name: student.name,
+          sgpa: oldByName.has(student.name.toLowerCase()) ? oldByName.get(student.name.toLowerCase()) : null
+        }));
+      } else {
+        delete publishedData.semester1;
+      }
 
       const publishButton = make('button', 'login-pill', 'Publish / Update Results');
       publishButton.type = 'button';
       publishButton.style.margin = '0 0 1rem';
+      publishButton.disabled = !publishedStateVerified;
       publishButton.addEventListener('click', async () => {
+        if (!publishedStateVerified) {
+          showStatus('Cannot publish results until existing published Semester 1 records are verified. Reload to retry.');
+          return;
+        }
         publishButton.disabled = true;
         showStatus('Publishing sanitized student names and SGPA values…');
         try {
@@ -163,15 +193,22 @@ document.addEventListener('DOMContentLoaded', async () => {
           console.error('Insights publish failed:', error);
           showStatus('Could not publish results. Firebase database rules denied the write or the connection failed. Check the browser console and database rules.');
         } finally {
-          publishButton.disabled = false;
+          publishButton.disabled = !publishedStateVerified;
         }
       });
       status?.parentNode?.insertBefore(publishButton, status);
-      tabs.forEach(tab => tab.addEventListener('click', () => setSemester(Number(tab.dataset.semester))));
+      tabs.forEach((tab) => tab.addEventListener('click', () => {
+        setSemester(Number(tab.dataset.semester));
+        if (!publishedStateVerified) {
+          showStatus('Could not verify existing published insights due to a database read error. Publishing is disabled to protect existing Semester 1 results.');
+        }
+      }));
       if (searchInput) searchInput.addEventListener('input', applyFilterSort);
       if (sortSelect) sortSelect.addEventListener('change', applyFilterSort);
       setSemester(2);
-      showStatus('Admin preview: Semester 2 is mapped from existing student SGPA. Click “Publish / Update Results” to make the sanitized leaderboard available to students.');
+      showStatus(publishedStateVerified
+        ? 'Admin preview: Semester 2 is mapped from existing student SGPA. Click “Publish / Update Results” to make the sanitized leaderboard available to students.'
+        : 'Could not verify existing published insights due to a database read error. Publishing is disabled to protect existing Semester 1 results. Reload to retry.');
     } else {
       const snapshot = await db.ref('publicStudentInsights').once('value');
       publishedData = snapshot.val() || {};

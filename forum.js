@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     queriesList.appendChild(el('div', 'no-queries', 'Forum sync is connecting. Please check your internet connection.'));
   }
   const loggedUserName = session.name || '';
-  const isAdmin = session.regNo === 'ADMIN' && String(session.role || '').toLowerCase() === 'admin';
+  const isAdmin = String(session.role || '').toLowerCase() === 'admin';
   const openStates = {};
 
   const authorInputMain = document.getElementById('author-name');
@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const role = String(session.role || '').toLowerCase();
     return role === 'admin' ? 'Admin' : (role === 'teacher' ? 'Teacher' : 'Student');
   }
-  function timestamp() { return new Date().toLocaleString(); }
+  function timestamp() { return new Date().toISOString(); }
 
   function renderQueries(dataSnapshot) {
     const queries = dataSnapshot || {};
@@ -180,25 +180,31 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function submitAnswer(queryKey) {
-    const authorInput = document.getElementById(`ans-author-${queryKey}`);
     const textInput = document.getElementById(`ans-text-${queryKey}`);
-    const author = CSAuth.cleanText(authorInput?.value || loggedUserName, 80);
+    const formWrap = document.getElementById(`answer-form-container-${queryKey}`);
+    const submitBtn = formWrap ? formWrap.querySelector('.submit-btn') : null;
     const text = cleanLong(textInput?.value || '');
 
-    if (!author || !text) {
-      alert('Please fill in both name and answer.');
+    if (!loggedUserName || !text) {
+      alert('Please fill in your answer.');
       return;
     }
 
-    forumRef.child(queryKey).child('answers').push({
-      author: loggedUserName,
-      role: currentRole(),
-      text,
-      timestamp: timestamp(),
-      regNo: session.regNo
-    }).then(() => { textInput.value = ''; }).catch(error => {
-      console.error('Forum answer could not be posted:', error);
-      alert('Your answer could not be posted. Check your connection and account permissions.');
+    if (submitBtn) submitBtn.disabled = true;
+    CSAuth.authorizedPost('/forum/answers', {
+      queryId: queryKey,
+      text
+    }).then(() => {
+      if (textInput) textInput.value = '';
+    }).catch(error => {
+      console.error('Forum answer could not be posted:', String(error?.code || 'unknown'));
+      if (error?.code === 'forum/quota-exceeded') {
+        alert('Posting limit reached. Please wait a little while before posting another answer.');
+      } else {
+        alert('Your answer could not be posted. Check your connection and account permissions.');
+      }
+    }).finally(() => {
+      if (submitBtn) submitBtn.disabled = false;
     });
   }
 
@@ -215,24 +221,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   queryForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const queryContent = cleanLong(document.getElementById('query-content').value || '');
+    const submitBtn = queryForm.querySelector('.submit-btn');
 
     if (!loggedUserName || !queryContent) {
       alert('Enter a query before posting.');
       return;
     }
 
-    forumRef.push({
-      author: loggedUserName,
-      role: currentRole(),
-      text: queryContent,
-      timestamp: timestamp(),
-      regNo: session.regNo
+    if (submitBtn) submitBtn.disabled = true;
+    CSAuth.authorizedPost('/forum/queries', {
+      text: queryContent
     }).then(() => {
       queryForm.reset();
       if (authorInputMain && loggedUserName) authorInputMain.value = loggedUserName;
     }).catch(error => {
-      console.error('Forum query could not be posted:', error);
-      alert('Your query could not be posted. Check your connection and account permissions.');
+      console.error('Forum query could not be posted:', String(error?.code || 'unknown'));
+      if (error?.code === 'forum/quota-exceeded') {
+        alert('Posting limit reached. Please wait a little while before posting another question.');
+      } else {
+        alert('Your query could not be posted. Check your connection and account permissions.');
+      }
+    }).finally(() => {
+      if (submitBtn) submitBtn.disabled = false;
     });
   });
 });

@@ -19,10 +19,20 @@ function isSupportedReg(value) {
 function aliasFor(regNo, emailDomain) {
   return (regNo === 'ADMIN' ? 'admin' : regNo.toLowerCase()) + '@' + emailDomain;
 }
-function roleFor(regNo, record) {
-  return regNo === 'ADMIN' || String(record.role || '').toLowerCase() === 'admin'
-    ? 'admin'
-    : 'student';
+const SUPPORTED_ROLES = new Set(['student', 'teacher', 'admin']);
+
+function roleFor(regNo, record = {}) {
+  const normalizedReg = normalizeReg(regNo);
+  const rawRole = record && record.role !== undefined && record.role !== null
+    ? String(record.role).trim().toLowerCase()
+    : '';
+  if (normalizedReg === 'ADMIN') {
+    if (!rawRole || rawRole === 'admin') return 'admin';
+    throw new Error(`Unsupported role "${record.role}" for ADMIN record.`);
+  }
+  if (!rawRole) return 'student';
+  if (SUPPORTED_ROLES.has(rawRole)) return rawRole;
+  throw new Error(`Unsupported role "${record.role}" for ${normalizedReg}.`);
 }
 function safeName(record, regNo) {
   const name = String(record.name || regNo).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 100);
@@ -107,14 +117,20 @@ async function runMigration(admin, environment, options) {
     }
     const existing = await db.ref('authUsers/' + user.uid).once('value');
     const existingMapping = existing.val();
-    if (existingMapping && normalizeReg(existingMapping.regNo) !== item.regNo) {
-      throw new Error('An emulator UID is already mapped to a different synthetic record.');
+    if (existingMapping) {
+      if (normalizeReg(existingMapping.regNo) !== item.regNo) {
+        throw new Error('An emulator UID is already mapped to a different synthetic record.');
+      }
+      if (String(existingMapping.role || '').trim().toLowerCase() !== item.role) {
+        throw new Error('An emulator UID mapping role conflicts with the source record.');
+      }
+    } else {
+      await db.ref('authUsers/' + user.uid).set({
+        regNo: item.regNo,
+        name: safeName(item.record, item.regNo),
+        role: item.role
+      });
     }
-    await db.ref('authUsers/' + user.uid).set({
-      regNo: item.regNo,
-      name: safeName(item.record, item.regNo),
-      role: item.role
-    });
     migrated.push(item.regNo);
   }
 
@@ -147,4 +163,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { main, runMigration };
+module.exports = { main, runMigration, roleFor, normalizeReg, isSupportedReg, aliasFor, SUPPORTED_ROLES };
