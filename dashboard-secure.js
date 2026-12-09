@@ -518,8 +518,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => { if (entry.isIntersecting) entry.target.classList.add('reveal'); });
-  }, { threshold: 0.1 });
-  document.querySelectorAll('section').forEach((section) => observer.observe(section));
+  }, { threshold: 0.01 });
+  document.querySelectorAll('section').forEach((section) => {
+    observer.observe(section);
+    section.classList.add('reveal');
+  });
 
   await initFirebaseDashboard();
 });

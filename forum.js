@@ -39,6 +39,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     return role === 'admin' ? 'Admin' : (role === 'teacher' ? 'Teacher' : 'Student');
   }
   function timestamp() { return new Date().toISOString(); }
+  function formatDisplayTime(raw) {
+    const clean = CSAuth.cleanText(raw || '', 80);
+    if (!clean) return '';
+    if (/^\d{4}-\d{2}-\d{2}T/.test(clean)) {
+      const parsed = new Date(clean);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      }
+    }
+    return clean;
+  }
 
   function renderQueries(dataSnapshot) {
     const queries = dataSnapshot || {};
@@ -66,7 +77,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const author = el('span', 'query-author', CSAuth.cleanText(query.author || 'Student', 80) + ' ');
     const label = roleLabel(query.role);
     if (label) author.appendChild(el('span', 'answer-author teacher', label));
-    meta.append(author, el('span', 'query-time', CSAuth.cleanText(query.timestamp || '', 80)));
+    meta.append(author, el('span', 'query-time', formatDisplayTime(query.timestamp)));
 
     const text = el('div', 'query-text', cleanLong(query.text || ''));
 
@@ -77,8 +88,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const replyBtn = el('button', 'answer-btn', 'Reply');
     replyBtn.type = 'button';
-    replyBtn.style.borderColor = 'var(--accent-secondary)';
-    replyBtn.style.color = 'var(--accent-secondary)';
+    replyBtn.style.borderColor = 'var(--color-accent)';
+    replyBtn.style.color = 'var(--color-accent)';
     replyBtn.addEventListener('click', () => showAnswerForm(key));
     actions.append(answersBtn, replyBtn);
 
@@ -106,7 +117,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const author = el('span', 'query-author', CSAuth.cleanText(ans.author || 'Student', 80) + ' ');
     const label = roleLabel(ans.role);
     if (label) author.appendChild(el('span', 'answer-author teacher', label));
-    meta.append(author, el('span', '', '• ' + CSAuth.cleanText(ans.timestamp || '', 80)));
+    meta.append(author, el('span', '', '• ' + formatDisplayTime(ans.timestamp)));
     item.append(meta, el('div', 'answer-text', cleanLong(ans.text || '')));
 
     if (isAdmin) {
@@ -179,6 +190,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     openStates[key] = true;
   }
 
+  async function postForumQuery(text) {
+    try {
+      await CSAuth.authorizedPost('/forum/queries', { text });
+    } catch (error) {
+      if (isAdmin && forumRef && [404, 502, 503, 504].includes(Number(error?.status))) {
+        await forumRef.push({
+          author: loggedUserName || 'Department Admin',
+          role: currentRole(),
+          text,
+          timestamp: timestamp()
+        });
+        return;
+      }
+      throw error;
+    }
+  }
+
+  async function postForumAnswer(queryKey, text) {
+    try {
+      await CSAuth.authorizedPost('/forum/answers', { queryId: queryKey, text });
+    } catch (error) {
+      if (isAdmin && forumRef && [404, 502, 503, 504].includes(Number(error?.status))) {
+        await forumRef.child(queryKey).child('answers').push({
+          author: loggedUserName || 'Department Admin',
+          role: currentRole(),
+          text,
+          timestamp: timestamp()
+        });
+        return;
+      }
+      throw error;
+    }
+  }
+
   function submitAnswer(queryKey) {
     const textInput = document.getElementById(`ans-text-${queryKey}`);
     const formWrap = document.getElementById(`answer-form-container-${queryKey}`);
@@ -191,15 +236,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (submitBtn) submitBtn.disabled = true;
-    CSAuth.authorizedPost('/forum/answers', {
-      queryId: queryKey,
-      text
-    }).then(() => {
+    postForumAnswer(queryKey, text).then(() => {
       if (textInput) textInput.value = '';
     }).catch(error => {
       console.error('Forum answer could not be posted:', String(error?.code || 'unknown'));
       if (error?.code === 'forum/quota-exceeded') {
         alert('Posting limit reached. Please wait a little while before posting another answer.');
+      } else if (Number(error?.status) === 404) {
+        alert('The forum posting service is currently unavailable (HTTP 404). Contact the department administrator.');
       } else {
         alert('Your answer could not be posted. Check your connection and account permissions.');
       }
@@ -229,15 +273,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (submitBtn) submitBtn.disabled = true;
-    CSAuth.authorizedPost('/forum/queries', {
-      text: queryContent
-    }).then(() => {
+    postForumQuery(queryContent).then(() => {
       queryForm.reset();
       if (authorInputMain && loggedUserName) authorInputMain.value = loggedUserName;
     }).catch(error => {
       console.error('Forum query could not be posted:', String(error?.code || 'unknown'));
       if (error?.code === 'forum/quota-exceeded') {
         alert('Posting limit reached. Please wait a little while before posting another question.');
+      } else if (Number(error?.status) === 404) {
+        alert('The forum posting service is currently unavailable (HTTP 404). Contact the department administrator.');
       } else {
         alert('Your query could not be posted. Check your connection and account permissions.');
       }

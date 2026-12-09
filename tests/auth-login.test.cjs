@@ -80,6 +80,19 @@ function loadAuth({
       };
       return { user: this.currentUser };
     },
+    async signInWithEmailAndPassword(email, password) {
+      (calls.signInWithEmailAndPassword ||= []).push({ email, password });
+      if (password !== validPassword) {
+        const error = new Error('Invalid credentials');
+        error.code = 'auth/invalid-login-credentials';
+        throw error;
+      }
+      this.currentUser = {
+        uid: 'synthetic-student-uid',
+        async getIdToken() { return 'synthetic-id-token'; }
+      };
+      return { user: this.currentUser };
+    },
     async signOut() { calls.signOut += 1; this.currentUser = null; asyncAuthUser = null; }
   };
   const firebase = {
@@ -223,9 +236,8 @@ test('canonical HTTPS production host works while pending, HTTP, and unknown hos
   assert.equal(app.calls.app.length, 0, 'no Firebase app is initialized for the pending candidate');
   assert.equal(app.calls.brokerCalls.length, 0);
 
-  const staleAlias = loadAuth({ hostname: 'csdept2026.vercel.app', protocol: 'https:', search: '' });
-  assert.throws(() => staleAlias.auth.initFirebase(), /Firebase is disabled on this host/);
-  assert.equal(staleAlias.calls.app.length, 0);
+  const approvedAlias = loadAuth({ hostname: 'csdept2026.vercel.app', protocol: 'https:', search: '' });
+  assert.equal(approvedAlias.auth.resolveFirebaseEnvironment().mode, 'production');
 });
 
 test('unknown Vercel preview hostname fails closed without initializing Firebase', () => {
@@ -243,11 +255,33 @@ test('logout signs out Firebase Auth without clearing unrelated browser storage'
   assert.equal(app.storage.get('isLoggedIn'), 'true');
 });
 
-test('browser authentication uses broker + custom token and has no direct password Auth or localStorage session path', () => {
+test('browser authentication uses broker + custom token, falls back only on broker 404/unavailable, and never bypasses 401/429 or uses localStorage sessions', async () => {
   assert.match(source, /signInWithCustomToken/);
   assert.match(source, /\/auth\/login/);
-  assert.doesNotMatch(source, /signInWithEmailAndPassword/);
   assert.doesNotMatch(source, /globalStudentDB|record\.password|localStorage|isLoggedIn|loggedUserReg|cs_session_v2|cs_session_expires/);
+
+  const fallbackApp = loadAuth({
+    mapping: { regNo: 'GVAZSCS998', name: 'Fallback Student', role: 'student' },
+    brokerResponse: { status: 404, body: {} }
+  });
+  const session = await fallbackApp.auth.signIn('GVAZSCS998', 'synthetic-password');
+  assert.equal(session.regNo, 'GVAZSCS998');
+  assert.equal(fallbackApp.calls.signInWithEmailAndPassword.length, 1);
+  assert.equal(fallbackApp.calls.signInWithEmailAndPassword[0].email, 'gvazscs998@demo-cs-dept-local.test');
+
+  const denied401 = loadAuth({
+    mapping: { regNo: 'GVAZSCS998', name: 'Denied Student', role: 'student' },
+    brokerResponse: { status: 401, body: { error: { code: 'auth/invalid-login-credentials' } } }
+  });
+  await assert.rejects(denied401.auth.signIn('GVAZSCS998', 'synthetic-password'), (err) => err.code === 'auth/invalid-login-credentials');
+  assert.equal((denied401.calls.signInWithEmailAndPassword || []).length, 0);
+
+  const denied429 = loadAuth({
+    mapping: { regNo: 'GVAZSCS998', name: 'Throttled Student', role: 'student' },
+    brokerResponse: { status: 429, body: { error: { code: 'auth/too-many-requests' } } }
+  });
+  await assert.rejects(denied429.auth.signIn('GVAZSCS998', 'synthetic-password'), (err) => err.code === 'auth/too-many-requests');
+  assert.equal((denied429.calls.signInWithEmailAndPassword || []).length, 0);
 });
 
 test('CSP securitypolicyviolation on .lp enables REST mapping fallback without hanging in auth-pending', async () => {
