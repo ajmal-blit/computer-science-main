@@ -35,6 +35,10 @@ function resolveBackendConfig(env = process.env) {
   if (!['none', 'rightmost', 'hops'].includes(trustProxyMode)) {
     throw new Error('TRUST_PROXY_MODE must be one of none, rightmost, or hops.');
   }
+  const proxySharedSecret = String(env.PORTAL_PROXY_SHARED_SECRET || '');
+  if (!emulatorMode && proxySharedSecret && proxySharedSecret.length < 32) {
+    throw new Error('PORTAL_PROXY_SHARED_SECRET must be at least 32 characters when configured.');
+  }
 
   if (emulatorMode) {
     if (env.FIREBASE_PROJECT_ID === PRODUCTION_PROJECT_ID) {
@@ -71,6 +75,7 @@ function resolveBackendConfig(env = process.env) {
       ]),
       trustProxyMode,
       trustProxyHops,
+      proxySharedSecret,
       accountMaxFailures: toPositiveInt(env.LOGIN_ACCOUNT_MAX_FAILURES, 5),
       accountWindowMs: toPositiveInt(env.LOGIN_ACCOUNT_WINDOW_MS, 15 * 60 * 1000),
       accountLockMs: toPositiveInt(env.LOGIN_ACCOUNT_LOCK_MS, 15 * 60 * 1000),
@@ -115,6 +120,7 @@ function resolveBackendConfig(env = process.env) {
     allowedOrigins: new Set([...rawOrigins, CANONICAL_PRODUCTION_ORIGIN, 'https://csdept2026.vercel.app']),
     trustProxyMode,
     trustProxyHops,
+    proxySharedSecret,
     accountMaxFailures: toPositiveInt(env.LOGIN_ACCOUNT_MAX_FAILURES, 5),
     accountWindowMs: toPositiveInt(env.LOGIN_ACCOUNT_WINDOW_MS, 15 * 60 * 1000),
     accountLockMs: toPositiveInt(env.LOGIN_ACCOUNT_LOCK_MS, 15 * 60 * 1000),
