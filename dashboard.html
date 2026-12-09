@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en">
+<html lang="en" class="auth-pending">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -17,7 +17,6 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
-<script>document.documentElement.classList.add('auth-pending'); CSAuth.requireAuth();</script>
 <style>
         :root {
             --primary: var(--ink);
@@ -174,7 +173,7 @@
 <div class="admin-controls">
 <select class="admin-input" id="student-select"></select>
 <input class="admin-input" id="task-input" placeholder="Enter task details..." type="text"/>
-<button class="admin-btn" onclick="pushTask()">PUSH NEW TASK</button>
+<button class="admin-btn" id="push-task-btn" type="button">PUSH NEW TASK</button>
 <a class="admin-btn admin-manage-cards" href="my-card.html?manage=1">MANAGE STUDENT CARDS ↗</a>
 </div>
 </div>
@@ -191,7 +190,6 @@
 <div id="task-container"></div>
 </div>
 </section>
-<script src="student-data.js"></script>
 <script src="dashboard-secure.js"></script>
 </div> <!-- .scroll-container end -->
 <script src="cjp-exact.js"></script>

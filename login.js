@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const regNo = CSAuth.normalizeRegNo(regInput.value);
-    const password = String(passInput.value || '').trim();
+    const password = String(passInput.value || '');
     if (!CSAuth.isValidRegNo(regNo) || password.length < 1 || password.length > 128) {
       recordFailure();
       showError('Enter a valid registration number and password.');
@@ -68,16 +68,22 @@ document.addEventListener('DOMContentLoaded', () => {
       button.textContent = 'Access granted';
       window.location.replace(session.role === 'admin' ? 'dashboard.html' : 'index.html');
     } catch (error) {
-      console.error('Legacy sign-in failed:', error);
+      console.warn('Firebase sign-in failed:', String(error?.code || 'unknown'));
       recordFailure();
-      if (error?.code === 'PERMISSION_DENIED' || error?.code === 'database/permission-denied') {
-        showError('The database rules are blocking the old login check. An administrator must review Realtime Database read permissions.');
-      } else if (error?.code === 'auth/network-request-failed') {
-        showError('Connection failed. Check your internet connection and try again.');
+      if (error?.code === 'auth/too-many-requests') {
+        showError('Too many failed attempts. Please wait a few minutes and try again.');
       } else if (error?.code === 'auth/invalid-login-credentials') {
         showError('Invalid Registration Number or Password.');
+      } else if (error?.code === 'auth/user-mapping-missing') {
+        showError('This account is not linked to a student portal profile. Contact the department administrator.');
+      } else if (error?.code === 'PERMISSION_DENIED' || error?.code === 'database/permission-denied') {
+        showError('Your authenticated account could not access its trusted portal mapping. Contact the department administrator.');
+      } else if (error?.code === 'auth/network-request-failed') {
+        showError('Connection failed. Check your internet connection and try again.');
+      } else if (String(error?.message || '').includes('Firebase is disabled on this host')) {
+        showError('Sign-in is unavailable on this domain. Contact the department administrator.');
       } else {
-        showError('Unable to sign in. Check the database connection and try again.');
+        showError('Unable to sign in. Check your connection or contact the department administrator.');
       }
       setBusy(false);
       passInput.value = '';

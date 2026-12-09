@@ -1,11 +1,8 @@
-/* Legacy registration-number/password login with expiring browser session.
-   This preserves the original login flow; it is not server-verified authentication. */
+/* Firebase Authentication client with trusted Realtime Database UID mappings. */
 (function () {
   'use strict';
-  const SESSION_KEY = 'cs_session_v2';
-  const MAX_SESSION_AGE_MS = 8 * 60 * 60 * 1000;
   // Keep the deployed production configuration intact. It is selected only on
-  // the exact known production origin; local and preview hosts never inherit it.
+  // the exact canonical production origin; local and preview hosts never inherit it.
   const productionFirebaseConfig = Object.freeze({
     apiKey: 'AIzaSyDz7PWoH4vbObyhYXhXNqi2Cr5uwjBdwJY',
     authDomain: 'cs-database-42dd0.firebaseapp.com',
@@ -16,16 +13,44 @@
     appId: '1:265634068059:web:4437f49f445c18d574717e'
   });
   const LOCAL_PROJECT_ID = 'demo-cs-dept-local';
+  const LOCAL_DATABASE_NAMESPACE = `${LOCAL_PROJECT_ID}-default-rtdb`;
   const LOCAL_AUTH_HOST = '127.0.0.1';
   const LOCAL_AUTH_PORT = 9099;
   const LOCAL_DATABASE_HOST = '127.0.0.1';
   const LOCAL_DATABASE_PORT = 9000;
+  const LOCAL_AUTH_EMAIL_DOMAIN = `${LOCAL_PROJECT_ID}.test`;
+  // Candidate Vercel alias only. Keep it blocked until domain ownership and
+  // redirect removal are verified and explicitly approved.
+  const PENDING_PRODUCTION_HOST = 'gvc-cs.vercel.app';
   const PRODUCTION_HOSTS = new Set(['computer-science-main.vercel.app']);
+  const REST_FALLBACK_TIMEOUT_MS = 4000;
   let localEmulatorsConnected = false;
+  let activeSession = null;
+  let pendingSessionPromise = null;
+  let sessionGeneration = 0;
+  let cspPollBlocked = false;
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      const blocked = String((event && event.blockedURI) || '');
+      if (blocked.includes('/.lp') || blocked.includes('firebasedatabase.app')) {
+        cspPollBlocked = true;
+      }
+    });
+  }
 
   function resolveFirebaseEnvironment() {
     const hostname = String(window.location.hostname || '').toLowerCase();
+    const protocol = String(window.location.protocol || '').toLowerCase();
+    const port = String(window.location.port || '');
+
     if (PRODUCTION_HOSTS.has(hostname)) {
+      if (protocol && protocol !== 'https:') {
+        throw new Error('Firebase requires HTTPS on production hosts.');
+      }
+      if (port && port !== '443') {
+        throw new Error('Firebase requires standard HTTPS port on production hosts.');
+      }
       return { mode: 'production', config: productionFirebaseConfig };
     }
 
@@ -56,7 +81,7 @@
       config: Object.freeze({
         apiKey: 'demo-api-key',
         authDomain: `${LOCAL_PROJECT_ID}.firebaseapp.com`,
-        databaseURL: `http://${LOCAL_DATABASE_HOST}:${LOCAL_DATABASE_PORT}/?ns=${LOCAL_PROJECT_ID}`,
+        databaseURL: `http://${LOCAL_DATABASE_HOST}:${LOCAL_DATABASE_PORT}/?ns=${LOCAL_DATABASE_NAMESPACE}`,
         projectId: LOCAL_PROJECT_ID,
         storageBucket: `${LOCAL_PROJECT_ID}.appspot.com`,
         messagingSenderId: '000000000000',
@@ -64,7 +89,6 @@
       })
     };
   }
-  function now() { return Date.now(); }
   function normalizeRegNo(value) { return String(value || '').replace(/\s+/g, '').toUpperCase(); }
   function cleanText(value, maxLen = 120) {
     return String(value || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
@@ -72,6 +96,28 @@
   function isValidRegNo(value) {
     const reg = normalizeRegNo(value);
     return reg === 'ADMIN' || /^GVAZSCS\d{3}$/.test(reg);
+  }
+  function getEmailAlias(value) {
+    const reg = normalizeRegNo(value);
+    if (!isValidRegNo(reg)) throw new Error('Invalid registration number.');
+    const environment = resolveFirebaseEnvironment();
+    const emailDomain = environment.mode === 'emulator'
+      ? LOCAL_AUTH_EMAIL_DOMAIN
+      : `${environment.config.projectId}.firebaseapp.com`;
+    const localPart = reg === 'ADMIN' ? 'admin' : reg.toLowerCase();
+    return `${localPart}@${emailDomain}`;
+  }
+  function resolveApiUrl(pathName) {
+    const cleanPath = String(pathName || '').startsWith('/') ? pathName : `/${pathName}`;
+    const environment = resolveFirebaseEnvironment();
+    if (environment.mode === 'emulator' && typeof window.CS_EMULATOR_API_BASE === 'string' && window.CS_EMULATOR_API_BASE) {
+      const override = new URL(window.CS_EMULATOR_API_BASE);
+      if (override.hostname !== '127.0.0.1' && override.hostname !== 'localhost') {
+        throw new Error('Emulator backend API override must target loopback.');
+      }
+      return `${override.origin}${override.pathname.replace(/\/+$/, '')}${cleanPath}`;
+    }
+    return `/api${cleanPath}`;
   }
   function initFirebase() {
     if (!window.firebase) throw new Error('Firebase SDK is not loaded.');
@@ -95,81 +141,271 @@
     }
     return database;
   }
-  function createSession(user) {
-    const regNo = normalizeRegNo(user.regNo);
-    const name = cleanText(user.name || regNo || 'Student', 100);
-    const role = cleanText(user.role || (regNo === 'ADMIN' ? 'admin' : 'student'), 20).toLowerCase();
-    const issuedAt = now();
-    const session = { regNo, name, role, issuedAt, expiresAt: issuedAt + MAX_SESSION_AGE_MS };
-    try {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-      localStorage.setItem('isLoggedIn', 'true');
-      localStorage.setItem('loggedUserName', name);
-      localStorage.setItem('loggedUserReg', regNo);
-      localStorage.setItem('cs_session_expires', String(session.expiresAt));
-    } catch (error) { console.warn('Session storage unavailable:', error); }
-    return session;
-  }
-  function getSession() {
-    try {
-      let raw = sessionStorage.getItem(SESSION_KEY);
-      if (!raw && localStorage.getItem('isLoggedIn') === 'true') {
-        const expiresAt = Number(localStorage.getItem('cs_session_expires') || 0);
-        const regNo = normalizeRegNo(localStorage.getItem('loggedUserReg'));
-        if (expiresAt > now() && isValidRegNo(regNo)) {
-          raw = JSON.stringify({
-            regNo, name: cleanText(localStorage.getItem('loggedUserName') || regNo, 100),
-            role: regNo === 'ADMIN' ? 'admin' : 'student',
-            issuedAt: expiresAt - MAX_SESSION_AGE_MS, expiresAt
-          });
-          sessionStorage.setItem(SESSION_KEY, raw);
-        }
+  function getSession() { return activeSession; }
+  function waitForAuthState(auth) {
+    if (auth.currentUser) return Promise.resolve(auth.currentUser);
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let unsubscribe = null;
+      const finish = (fn, value) => {
+        if (settled) return;
+        settled = true;
+        if (typeof unsubscribe === 'function') unsubscribe();
+        fn(value);
+      };
+      const returnedUnsub = auth.onAuthStateChanged(
+        (user) => finish(resolve, user || null),
+        (error) => finish(reject, error)
+      );
+      if (typeof returnedUnsub === 'function') {
+        if (settled) returnedUnsub();
+        else unsubscribe = returnedUnsub;
       }
-      if (!raw) return null;
-      const session = JSON.parse(raw);
-      if (!session || !isValidRegNo(session.regNo) || Number(session.expiresAt) <= now()) {
-        logout(false); return null;
-      }
-      return session;
-    } catch (_) { return null; }
+    });
   }
-  async function getSessionAsync() { return getSession(); }
+  async function fetchDatabaseJson(pathName, queryParams = {}, userOverride = null) {
+    const cleanPath = String(pathName || '').replace(/^\/+|\/+$/g, '');
+    if (!cleanPath || cleanPath.includes('..')) throw new Error('Invalid database path.');
+    initFirebase();
+    const environment = resolveFirebaseEnvironment();
+    const auth = firebase.auth();
+    const user = userOverride || auth.currentUser || await waitForAuthState(auth);
+    if (!user || typeof user.getIdToken !== 'function') {
+      throw new Error('Authentication required for database read.');
+    }
+    const idToken = await user.getIdToken();
+    const url = new URL(environment.config.databaseURL);
+    const basePath = url.pathname.replace(/\/+$/, '');
+    const encoded = cleanPath.split('/').map(encodeURIComponent).join('/');
+    url.pathname = `${basePath}/${encoded}.json`;
+    for (const [key, value] of Object.entries(queryParams || {})) {
+      if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
+    }
+    url.searchParams.set('auth', idToken);
+    const response = await fetch(url.href, {
+      method: 'GET',
+      headers: { Accept: 'application/json' }
+    });
+    if (!response.ok) {
+      const error = new Error(`Database request failed (HTTP ${response.status}).`);
+      error.code = response.status === 401 || response.status === 403 ? 'PERMISSION_DENIED' : 'DATABASE_READ_FAILED';
+      throw error;
+    }
+    return response.json();
+  }
+  async function restGet(pathName) {
+    return fetchDatabaseJson(pathName, {});
+  }
+  async function readTrustedMapping(user, database) {
+    const mappingPath = `authUsers/${user.uid}`;
+    if (cspPollBlocked && typeof user.getIdToken === 'function' && typeof fetch === 'function') {
+      try { return await fetchDatabaseJson(mappingPath, {}, user); }
+      catch (_) { /* Fall back to SDK call below if REST fetch fails unexpectedly. */ }
+    }
+    const sdkPromise = database.ref(mappingPath).once('value').then((snap) => snap.val());
+    if (typeof user.getIdToken !== 'function' || typeof fetch !== 'function') {
+      return sdkPromise;
+    }
+    let timer = null;
+    try {
+      const timeoutPromise = new Promise((resolve, reject) => {
+        timer = setTimeout(() => {
+          fetchDatabaseJson(mappingPath, {}, user).then(resolve, reject);
+        }, REST_FALLBACK_TIMEOUT_MS);
+        if (timer && typeof timer.unref === 'function') timer.unref();
+      });
+      return await Promise.race([sdkPromise, timeoutPromise]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  async function getTrustedSession(user, database) {
+    if (!user || !user.uid) return null;
+    const mapping = await readTrustedMapping(user, database);
+    const regNo = normalizeRegNo(mapping && mapping.regNo);
+    const role = String(mapping && mapping.role || '').toLowerCase();
+    if (!mapping || !isValidRegNo(regNo) || !['student', 'teacher', 'admin'].includes(role)) return null;
+    return {
+      uid: user.uid,
+      regNo,
+      name: cleanText(mapping.name || regNo, 100),
+      role
+    };
+  }
+  async function getSessionAsync(options = {}) {
+    const database = initFirebase();
+    const auth = firebase.auth();
+    const refresh = Boolean(options && options.refresh);
+    if (!refresh && activeSession && auth.currentUser && activeSession.uid === auth.currentUser.uid) {
+      return activeSession;
+    }
+    if (pendingSessionPromise) return pendingSessionPromise;
+
+    const generation = sessionGeneration;
+    const run = (async () => {
+      const user = auth.currentUser || await waitForAuthState(auth);
+      if (generation !== sessionGeneration) return activeSession;
+      if (!user) {
+        activeSession = null;
+        return null;
+      }
+      const session = await getTrustedSession(user, database);
+      if (generation !== sessionGeneration) return activeSession;
+      activeSession = session;
+      if (!activeSession) {
+        await auth.signOut();
+        return null;
+      }
+      return activeSession;
+    })();
+    pendingSessionPromise = run;
+    try {
+      return await run;
+    } finally {
+      if (pendingSessionPromise === run) pendingSessionPromise = null;
+    }
+  }
   async function requireAuth(options = {}) {
-    const session = getSession();
+    let session = null;
+    try { session = await getSessionAsync(); }
+    catch (_) { activeSession = null; }
     if (!session && options.redirect !== false) window.location.replace('login.html?reason=login-required');
     if (document.documentElement.classList.contains('auth-pending')) document.documentElement.classList.remove('auth-pending');
     return session;
   }
+  async function postBrokerLogin(regNo, password) {
+    let response;
+    try {
+      response = await fetch(resolveApiUrl('/auth/login'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({ regNo, password })
+      });
+    } catch (_) {
+      const netErr = new Error('Connection failed. Check your internet connection and try again.');
+      netErr.code = 'auth/network-request-failed';
+      throw netErr;
+    }
+    let payload = null;
+    try { payload = await response.json(); } catch (_) {}
+    if (!response.ok) {
+      const code = payload && payload.error && payload.error.code;
+      if (response.status === 429 || code === 'auth/too-many-requests') {
+        const throttled = new Error('Too many login attempts. Please wait and try again.');
+        throttled.code = 'auth/too-many-requests';
+        throw throttled;
+      }
+      if (response.status === 401 || code === 'auth/invalid-login-credentials') {
+        const invalid = new Error('Invalid registration number or password.');
+        invalid.code = 'auth/invalid-login-credentials';
+        throw invalid;
+      }
+      const err = new Error((payload && payload.error && payload.error.message) || 'Authentication service error.');
+      err.code = code || 'auth/broker-error';
+      throw err;
+    }
+    if (!payload || typeof payload.customToken !== 'string' || !payload.customToken) {
+      const malformed = new Error('Invalid authentication response.');
+      malformed.code = 'auth/broker-error';
+      throw malformed;
+    }
+    return payload.customToken;
+  }
   async function signIn(regNo, password) {
     const reg = normalizeRegNo(regNo);
     if (!isValidRegNo(reg)) throw new Error('Invalid registration number.');
-    const db = initFirebase();
-    // Read only the credential and identity fields needed for sign-in.
-    const snap = await db.ref('globalStudentDB/' + reg).once('value');
-    const record = snap.val();
-    if (!record || String(record.password || '') !== String(password || '')) {
-      const error = new Error('Invalid Registration Number or Password.');
-      error.code = 'auth/invalid-login-credentials';
+    if (typeof password !== 'string' || password.length < 1 || password.length > 128) {
+      throw new Error('Enter a valid registration number and password.');
+    }
+    sessionGeneration += 1;
+    pendingSessionPromise = null;
+    const database = initFirebase();
+    const auth = firebase.auth();
+    resolveFirebaseEnvironment();
+
+    const customToken = await postBrokerLogin(reg, password);
+    let credential;
+    try {
+      credential = await auth.signInWithCustomToken(customToken);
+    } catch (error) {
+      activeSession = null;
+      if (error && error.code === 'auth/network-request-failed') throw error;
+      const tokenErr = new Error('Invalid registration number or password.');
+      tokenErr.code = 'auth/invalid-login-credentials';
+      throw tokenErr;
+    }
+    try {
+      const session = await getTrustedSession(credential.user, database);
+      if (!session || session.regNo !== reg) {
+        const error = new Error('This Firebase account has no matching trusted student mapping.');
+        error.code = 'auth/user-mapping-missing';
+        throw error;
+      }
+      activeSession = session;
+      return session;
+    } catch (error) {
+      activeSession = null;
+      await auth.signOut();
       throw error;
     }
-    return createSession({
-      regNo: reg,
-      name: record.name || reg,
-      role: record.role || (reg === 'ADMIN' ? 'admin' : 'student')
+  }
+  async function authorizedPost(pathName, body) {
+    initFirebase();
+    resolveFirebaseEnvironment();
+    const auth = firebase.auth();
+    const user = auth.currentUser || await waitForAuthState(auth);
+    if (!user || typeof user.getIdToken !== 'function') {
+      const authErr = new Error('Authentication required.');
+      authErr.code = 'auth/unauthenticated';
+      throw authErr;
+    }
+    const idToken = await user.getIdToken();
+    const response = await fetch(resolveApiUrl(pathName), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${idToken}`
+      },
+      body: JSON.stringify(body || {})
     });
+    let payload = null;
+    try { payload = await response.json(); } catch (_) {}
+    if (!response.ok) {
+      const err = new Error((payload && payload.error && payload.error.message) || `Request failed (HTTP ${response.status}).`);
+      err.code = (payload && payload.error && payload.error.code) || (response.status === 429 ? 'rate-limited' : 'api-error');
+      err.status = response.status;
+      throw err;
+    }
+    return payload;
   }
-  function logout(redirect = true) {
+  async function logout(redirect = true) {
+    sessionGeneration += 1;
+    pendingSessionPromise = null;
+    activeSession = null;
     try {
-      sessionStorage.removeItem(SESSION_KEY);
-      ['isLoggedIn','loggedUserName','loggedUserReg','cs_session_expires'].forEach(key => localStorage.removeItem(key));
-    } catch (_) {}
-    if (redirect) window.location.replace('login.html');
+      if (window.firebase && firebase.apps.length) await firebase.auth().signOut();
+    } catch (error) {
+      console.warn('Firebase sign-out failed:', String((error && error.code) || 'unknown'));
+    } finally {
+      if (redirect) window.location.replace('login.html');
+    }
   }
+  async function getShallowKeys(pathName) {
+    const data = await fetchDatabaseJson(pathName, { shallow: 'true' });
+    if (!data || typeof data !== 'object') return [];
+    return Object.keys(data).sort();
+  }
+  function isCspFallbackDetected() { return cspPollBlocked; }
   function setText(element, value) { if (element) element.textContent = cleanText(value, 500); }
   window.CSAuth = Object.freeze({
     get firebaseConfig() { return resolveFirebaseEnvironment().config; },
-    resolveFirebaseEnvironment,
-    createSession, signIn, getSession, getSessionAsync, requireAuth,
-    logout, initFirebase, cleanText, normalizeRegNo, isValidRegNo, setText
+    resolveFirebaseEnvironment, pendingProductionHost: PENDING_PRODUCTION_HOST,
+    getEmailAlias, signIn, getSession, getSessionAsync, requireAuth,
+    logout, initFirebase, getShallowKeys, restGet, authorizedPost,
+    isCspFallbackDetected, cleanText, normalizeRegNo, isValidRegNo, setText
   });
 }());

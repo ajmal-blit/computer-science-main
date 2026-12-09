@@ -1,5 +1,5 @@
-/* CS Department Portal Service Worker v1.1 */
-const CACHE_NAME = 'csdept-portal-cache-v11';
+/* CS Department Portal Service Worker v1.2 */
+const CACHE_NAME = 'csdept-portal-cache-v12';
 const CACHE_PREFIX = 'csdept-portal-';
 const OFFLINE_URL = './offline.html';
 

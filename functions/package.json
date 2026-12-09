@@ -1,0 +1,13 @@
+{
+  "name": "gvc-cs-portal-functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloud Functions v2 adapter for Grace Valley College CS Portal security backend",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase-functions": "^6.0.0"
+  }
+}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en">
+<html lang="en" class="auth-pending">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -17,7 +17,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script src="security.js"></script>
-<script>document.documentElement.classList.add('auth-pending'); CSAuth.requireAuth();</script>
+<script src="auth-page-guard.js"></script>
 <style>
         /* Keep syntax highlighting colors only; rest is migrated to style.css */
 
@@ -286,17 +286,6 @@ Sum of two matrices:
 <footer class="footer">
 <p>© 2026 Computer Science Department</p>
 </footer>
-<script>
-    /* 🚪 LOGOUT LOGIC */
-    const logoutBtn = document.getElementById("logoutBtn");
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", () => {
-            localStorage.removeItem("isLoggedIn");
-            localStorage.removeItem("loggedUserName");
-            window.location.replace("login.html");
-        });
-    }
-</script>
 <script src="cjp-exact.js"></script>
 <script src="final-polish.js"></script>
 <script src="pwa-client.js"></script>
