@@ -889,3 +889,79 @@ body.home-page.page-index {
   .page-index .home-section-heading { text-align: left; }
   .page-index .home-section-heading > p:last-child { margin-left: 0; }
 }
+
+
+/* Homepage event rail: use the same readable card treatment as the Events page. */
+.page-index #events-barrel .event-slide-copy > p:not(.eyebrow) {
+  max-width: 42ch;
+  color: var(--homepage-text) !important;
+  font: 400 1rem/1.75 'Space Grotesk', sans-serif !important;
+}
+.page-index #events-barrel .event-rail {
+  min-width: 0;
+  align-items: stretch;
+  padding: .65rem .25rem 1.25rem !important;
+  overscroll-behavior-inline: contain;
+}
+.page-index #events-barrel .event-slide-card {
+  min-width: 0;
+  min-height: 220px !important;
+  justify-content: flex-start !important;
+  gap: .9rem;
+  text-decoration: none !important;
+}
+.page-index #events-barrel .event-slide-card p {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  margin: 0 !important;
+  color: var(--homepage-text) !important;
+  font: 400 .94rem/1.7 'Space Grotesk', sans-serif !important;
+  white-space: normal !important;
+}
+.page-index #events-barrel .event-slide-card h3 {
+  margin: .25rem 0 !important;
+  color: var(--homepage-heading) !important;
+}
+.page-index #events-barrel .event-slide-card small {
+  color: var(--homepage-primary) !important;
+  line-height: 1.5 !important;
+}
+.page-index .home-steps-section {
+  padding: clamp(3.5rem, 7vw, 6rem) clamp(1.1rem, 5vw, 5rem);
+  border-top: 1px solid var(--p6-line);
+  background: var(--homepage-surface);
+}
+.page-index .home-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.page-index .home-steps-grid article {
+  min-height: 190px;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  border: 1px solid var(--p6-line);
+  background: var(--homepage-white);
+}
+.page-index .home-steps-grid article > span {
+  color: var(--homepage-primary);
+  font: 700 .75rem/1 'Space Grotesk', sans-serif;
+  letter-spacing: .12em;
+}
+.page-index .home-steps-grid h3 {
+  margin: 1.25rem 0 .5rem;
+  color: var(--homepage-heading);
+  font: 700 1.2rem/1.3 'Space Grotesk', sans-serif;
+}
+.page-index .home-steps-grid p {
+  margin: 0;
+  color: var(--homepage-text);
+  font: 400 .92rem/1.75 'Space Grotesk', sans-serif;
+}
+@media (max-width: 760px) {
+  .page-index .home-steps-grid { grid-template-columns: 1fr; }
+  .page-index #events-barrel { grid-template-columns: 1fr !important; }
+  .page-index #events-barrel .event-rail { max-width: 100%; }
+}
