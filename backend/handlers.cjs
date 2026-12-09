@@ -125,6 +125,15 @@ function extractBearerToken(req) {
   return match ? match[1] : null;
 }
 
+function verifyProxySecret(req, expectedSecret) {
+  if (!expectedSecret) return true;
+  const presented = String((req.headers && req.headers['x-portal-proxy-secret']) || '');
+  if (!presented) return false;
+  const expectedBuf = Buffer.from(expectedSecret, 'utf8');
+  const actualBuf = Buffer.from(presented, 'utf8');
+  return expectedBuf.length === actualBuf.length && crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
+
 function hasOnlyAllowedKeys(obj, allowedSet) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
   return Object.keys(obj).every((key) => allowedSet.has(key));
@@ -465,9 +474,17 @@ function createPortalHandlers({ config, rtdb, now = () => Date.now(), logEvent =
       return;
     }
     const urlPath = new URL(req.url || '/', 'http://localhost').pathname.replace(/\/+$/, '');
+    if (req.method === 'GET' && urlPath === '/healthz') {
+      sendJson(res, 200, { ok: true, mode: config.mode });
+      return;
+    }
+    if (!verifyProxySecret(req, config.proxySharedSecret)) {
+      sendJson(res, 403, { error: { code: 'proxy/untrusted-origin', message: 'Request must arrive through the authorized portal edge.' } });
+      return;
+    }
     try {
       if (req.method === 'GET' && urlPath === '/api/health') {
-        sendJson(res, 200, { ok: true, mode: config.mode, projectId: config.projectId });
+        sendJson(res, 200, { ok: true, mode: config.mode });
         return;
       }
       if (req.method === 'POST' && urlPath === '/api/auth/login') {

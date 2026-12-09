@@ -8,7 +8,9 @@ const { hmacKey, resolveClientIp } = require('../backend/crypto-utils.cjs');
 const { createPortalHandlers, sanitizeForumAuthor } = require('../backend/handlers.cjs');
 const { provisionCredentialVerifier } = require('../backend/provision.cjs');
 const { cleanupExpiredBuckets } = require('../backend/rate-limiter.cjs');
-const { createForumBackup, scrubForumRecords } = require('../scripts/scrub-forum-regno.cjs');
+const { createForumBackup, verifyForumMigration, scrubForumRecords } = require('../scripts/scrub-forum-regno.cjs');
+const { provisionFromStudentDb, resetAccountCredentials } = require('../scripts/provision-broker-accounts.cjs');
+const vercelApiProxy = require('../api/[...path].js');
 
 function createInMemoryRtdb(initialData = {}, validTokens = new Map()) {
   const db = JSON.parse(JSON.stringify(initialData));
@@ -55,7 +57,13 @@ function createInMemoryRtdb(initialData = {}, validTokens = new Map()) {
 
   return {
     db,
-    async rtdbGet(pathName) { return getAt(pathName); },
+    async rtdbGet(pathName, query = {}) {
+      const value = getAt(pathName);
+      if (query && query.shallow === 'true' && value && typeof value === 'object') {
+        return Object.fromEntries(Object.keys(value).map((k) => [k, true]));
+      }
+      return value;
+    },
     async rtdbPut(pathName, value) { setAt(pathName, value); return getAt(pathName); },
     async rtdbDelete(pathName) { setAt(pathName, null); },
     async rtdbPush(pathName, value) {
@@ -346,7 +354,7 @@ test('Forum backend verifies tokens server-side, sanitizes regNo out of public p
   assert.equal(orphan.status, 404);
 });
 
-test('Historical forum backup, dry-run, scrub, and rollback preserve post-backup records cleanly', async () => {
+test('Historical forum backup, dry-run, pagination, idempotency, verification, and rollback conflict detection', async () => {
   const rtdb = createInMemoryRtdb({
     cs_department_forum_queries_global: {
       qHist: {
@@ -364,26 +372,56 @@ test('Historical forum backup, dry-run, scrub, and rollback preserve post-backup
             regNo: 'GVAZSCS006'
           }
         }
+      },
+      qHist2: {
+        author: 'Historical Second',
+        role: 'Student',
+        text: 'Second historical question',
+        timestamp: '12/9/2026, 10:10:00 AM',
+        regNo: 'GVAZSCS007'
+      },
+      qHist3: {
+        author: 'Historical Third',
+        role: 'Student',
+        text: 'Third historical question',
+        timestamp: '12/9/2026, 10:15:00 AM',
+        regNo: 'GVAZSCS008'
       }
     }
   });
 
-  const backup = await createForumBackup(rtdb);
+  const backup = await createForumBackup(rtdb, { pageSize: 2 });
   assert.equal(backup.snapshot.qHist.regNo, 'GVAZSCS005');
+  assert.equal(backup.totalQueries, 3);
 
-  const dryRun = await scrubForumRecords(rtdb, { apply: false });
-  assert.deepEqual(dryRun, { mode: 'scrub', apply: false, totalQueries: 1, queriesWithRegNo: 1, answersWithRegNo: 1 });
+  const dryRun = await scrubForumRecords(rtdb, { apply: false, pageSize: 2 });
+  assert.equal(dryRun.pagesProcessed, 2);
+  assert.equal(dryRun.totalQueries, 3);
+  assert.equal(dryRun.queriesWithRegNo, 3);
+  assert.equal(dryRun.answersWithRegNo, 1);
   assert.equal(rtdb.db.cs_department_forum_queries_global.qHist.regNo, 'GVAZSCS005');
 
-  const applied = await scrubForumRecords(rtdb, { apply: true });
+  const applied = await scrubForumRecords(rtdb, { apply: true, pageSize: 2 });
   assert.equal(applied.apply, true);
+  assert.equal(applied.pagesProcessed, 2);
   assert.equal(rtdb.db.cs_department_forum_queries_global.qHist.regNo, undefined);
   assert.equal(rtdb.db.cs_department_forum_queries_global.qHist.text, 'Preserved historical question');
   assert.equal(rtdb.db.cs_department_forum_queries_global.qHist.answers.aHist.regNo, undefined);
   assert.equal(rtdb.db.cs_department_forum_audit.queries.qHist.regNo, 'GVAZSCS005');
   assert.equal(rtdb.db.cs_department_forum_audit.answers.qHist.aHist.regNo, 'GVAZSCS006');
 
-  // Create a brand-new post and reply AFTER the backup (sanitized public post + trusted-backend audit).
+  // Idempotent second run reports zero remaining regNo exposures.
+  const secondPass = await scrubForumRecords(rtdb, { apply: true, pageSize: 2 });
+  assert.equal(secondPass.queriesWithRegNo, 0);
+  assert.equal(secondPass.answersWithRegNo, 0);
+
+  const verified = await verifyForumMigration(rtdb, { pageSize: 2 });
+  assert.equal(verified.clean, true);
+  assert.equal(verified.remainingPublicRegNoQueries, 0);
+  assert.equal(verified.remainingPublicRegNoAnswers, 0);
+  assert.equal(verified.totalAuditedMissing, 0);
+
+  // Post-backup records + concurrent admin edits/deletes trigger safe conflict handling on rollback.
   rtdb.db.cs_department_forum_queries_global.qPostBackup = {
     author: 'Post-Backup Student',
     role: 'Student',
@@ -404,24 +442,125 @@ test('Historical forum backup, dry-run, scrub, and rollback preserve post-backup
     text: 'Reply created after backup',
     timestamp: '2026-12-09T11:05:00.000Z'
   };
-  rtdb.db.cs_department_forum_audit.answers.qHist.aPostBackup = {
-    uid: 'uid-post-replier',
-    regNo: 'GVAZSCS778',
-    queryId: 'qHist',
-    author: 'Post-Backup Replier',
-    role: 'Student',
-    createdAt: '2026-12-09T11:05:00.000Z',
-    source: 'trusted-backend'
-  };
+  rtdb.db.cs_department_forum_queries_global.qHist2.text = 'Admin moderated text edit';
+  delete rtdb.db.cs_department_forum_queries_global.qHist3;
 
-  // Rollback restores ONLY historical records from backup and leaves post-backup records untouched.
-  const rolledBack = await scrubForumRecords(rtdb, { apply: true, rollback: true, backup });
+  const rolledBack = await scrubForumRecords(rtdb, { apply: true, rollback: true, backup, pageSize: 2 });
   assert.equal(rolledBack.restoredQueries, 1);
   assert.equal(rolledBack.restoredAnswers, 1);
   assert.equal(rolledBack.skippedPostBackup, 2);
+  assert.equal(rolledBack.deletedSinceBackup, 1);
+  assert.equal(rolledBack.conflictCount, 2);
   assert.equal(rtdb.db.cs_department_forum_queries_global.qHist.regNo, 'GVAZSCS005');
   assert.equal(rtdb.db.cs_department_forum_queries_global.qHist.answers.aHist.regNo, 'GVAZSCS006');
+  assert.equal(rtdb.db.cs_department_forum_queries_global.qHist2.regNo, undefined, 'edited query conflict skips overwrite');
+  assert.equal(rtdb.db.cs_department_forum_queries_global.qHist3, undefined, 'deleted query is never resurrected');
   assert.equal(rtdb.db.cs_department_forum_queries_global.qPostBackup.regNo, undefined, 'post-backup query must not receive regNo on rollback');
-  assert.equal(rtdb.db.cs_department_forum_queries_global.qPostBackup.text, 'Created after backup');
   assert.equal(rtdb.db.cs_department_forum_queries_global.qHist.answers.aPostBackup.regNo, undefined, 'post-backup answer must not receive regNo on rollback');
+});
+
+test('Vercel /api proxy fails closed, filters routes, enforces proxy shared secret, and forwards client metadata', async () => {
+  const prevUrl = process.env.PORTAL_BACKEND_URL;
+  const prevSecret = process.env.PORTAL_PROXY_SHARED_SECRET;
+  const origFetch = global.fetch;
+
+  const runProxy = async ({ method = 'POST', url = '/api/auth/login', body = '{}', headers = {} }) => {
+    const resHeaders = {};
+    let bodyOut = '';
+    const res = {
+      statusCode: 200,
+      setHeader(k, v) { resHeaders[k.toLowerCase()] = v; },
+      end(chunk) { bodyOut = chunk ? String(chunk) : ''; }
+    };
+    const req = Readable.from(body ? [Buffer.from(body, 'utf8')] : []);
+    req.method = method;
+    req.url = url;
+    req.headers = headers;
+    await vercelApiProxy(req, res);
+    return { status: res.statusCode, headers: resHeaders, body: bodyOut ? JSON.parse(bodyOut) : null };
+  };
+
+  try {
+    delete process.env.PORTAL_BACKEND_URL;
+    const unconfigured = await runProxy({});
+    assert.equal(unconfigured.status, 503);
+
+    process.env.PORTAL_BACKEND_URL = 'http://insecure.example.test';
+    const insecureUrl = await runProxy({});
+    assert.equal(insecureUrl.status, 503);
+
+    process.env.PORTAL_BACKEND_URL = 'https://staging-backend.invalid';
+    process.env.PORTAL_PROXY_SHARED_SECRET = 'edge-proxy-secret-at-least-32-chars-long';
+    assert.equal((await runProxy({ url: '/api/admin/secrets' })).status, 404);
+    assert.equal((await runProxy({ method: 'GET', url: '/api/auth/login' })).status, 405);
+
+    const capturedFetch = [];
+    global.fetch = async (target, init) => {
+      capturedFetch.push({ target, init });
+      return new Response(JSON.stringify({ customToken: 'edge-token' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': '15' }
+      });
+    };
+
+    const ok = await runProxy({
+      body: JSON.stringify({ regNo: 'GVAZSCS901', password: 'SyntheticPassword1!' }),
+      headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.44' }
+    });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.customToken, 'edge-token');
+    assert.equal(ok.headers['cache-control'], 'no-store');
+    assert.equal(capturedFetch[0].init.headers['X-Portal-Proxy-Secret'], 'edge-proxy-secret-at-least-32-chars-long');
+    assert.equal(capturedFetch[0].init.headers['X-Forwarded-For'], '203.0.113.44');
+
+    // Verify backend handlers reject direct calls missing X-Portal-Proxy-Secret while allowing /healthz.
+    const cloudConfig = resolveBackendConfig({
+      FIREBASE_PROJECT_ID: 'demo-cs-dept-local',
+      FIREBASE_DATABASE_URL: 'https://demo-cs-dept-local.firebasedatabase.app',
+      AUTH_RATE_LIMIT_HMAC_SECRET: 'cloud-hmac-secret-at-least-32-characters-long',
+      PORTAL_PROXY_SHARED_SECRET: 'edge-proxy-secret-at-least-32-chars-long'
+    });
+    const rtdb = createInMemoryRtdb();
+    const handlers = createPortalHandlers({ config: cloudConfig, rtdb });
+    assert.equal((await invoke(handlers, 'GET', '/healthz')).status, 200);
+    assert.equal((await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS901', password: 'x' })).status, 403);
+  } finally {
+    global.fetch = origFetch;
+    if (prevUrl === undefined) delete process.env.PORTAL_BACKEND_URL;
+    else process.env.PORTAL_BACKEND_URL = prevUrl;
+    if (prevSecret === undefined) delete process.env.PORTAL_PROXY_SHARED_SECRET;
+    else process.env.PORTAL_PROXY_SHARED_SECRET = prevSecret;
+  }
+});
+
+test('Broker provisioning utility creates salted scrypt verifiers and clears account lockouts safely', async () => {
+  const config = makeTestEnv();
+  const rtdb = createInMemoryRtdb({
+    authUsers: { 'uid-1': { regNo: 'GVAZSCS910', name: 'Provisioned Student', role: 'student' } },
+    globalStudentDB: { GVAZSCS910: { name: 'Provisioned Student', role: 'student', password: 'LegacyPassword!123' } },
+    serverPrivate: {
+      rateLimits: {
+        loginAccounts: {
+          [hmacKey(config.hmacSecret, 'login-acct', 'GVAZSCS910')]: { count: 3, lockedUntilMs: 999999999 }
+        }
+      }
+    }
+  });
+
+  const dry = await provisionFromStudentDb(config, rtdb, { apply: false });
+  assert.deepEqual(dry, { mode: 'dry-run', scannedRecords: 1, eligible: 1, provisioned: 0, skippedMissingUid: 0, skippedMissingPassword: 0 });
+
+  const applied = await provisionFromStudentDb(config, rtdb, { apply: true, unlockAccount: true });
+  assert.equal(applied.provisioned, 1);
+  assert.equal(Object.keys(rtdb.db.serverPrivate.rateLimits.loginAccounts || {}).length, 0);
+
+  const handlers = createPortalHandlers({ config, rtdb });
+  const ok1 = await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS910', password: 'LegacyPassword!123' });
+  assert.equal(ok1.status, 200);
+
+  await resetAccountCredentials(config, rtdb, { regNo: 'GVAZSCS910', newPassword: 'RotatedPassword!456', clearLockout: true });
+  const oldFails = await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS910', password: 'LegacyPassword!123' });
+  assert.equal(oldFails.status, 401);
+  const ok2 = await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS910', password: 'RotatedPassword!456' });
+  assert.equal(ok2.status, 200);
 });
