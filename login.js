@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showError('Connection failed. Check your internet connection and try again.');
       } else if (String(error?.message || '').includes('Firebase is disabled on this host')) {
         showError('Sign-in is unavailable on this domain. Contact the department administrator.');
-      } else if (error?.code === 'auth/broker-error' || error?.status === 404) {
+      } else if (error?.status === 404) {
         showError('The department sign-in service could not be found (HTTP 404). The administrator needs to check the portalApi deployment and its /api/auth/login route.');
       } else if ([500, 502, 503, 504].includes(Number(error?.status))) {
         showError(`The department sign-in service is currently unavailable (HTTP ${error.status}). Please try again later or contact the department administrator.`);
