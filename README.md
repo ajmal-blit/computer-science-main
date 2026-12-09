@@ -5,7 +5,7 @@
 A modern student-built digital portal for the **Computer Science Department** of Grace Valley College of Arts & Science.
 The website connects students, faculty, academic resources, events, discussions, and department updates in one clean platform.
 
-🌐 **Live Website:** https://computer-science-main.vercel.app
+🌐 **Live Website:** https://csdept2026.vercel.app
 
 Project reports and technical documentation are organized in the [documentation index](docs/README.md).
 
@@ -237,7 +237,7 @@ The project is deployed using **Vercel**.
 Live site:
 
 ```bash
-https://computer-science-main.vercel.app
+https://csdept2026.vercel.app
 ```
 
 ---

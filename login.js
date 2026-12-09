@@ -5,10 +5,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const errorBox = document.getElementById('errorMessage');
   const regInput = document.getElementById('regInput');
   const passInput = document.getElementById('passInput');
-  const FAIL_KEY = 'cs_login_failures';
-  const LOCK_KEY = 'cs_login_locked_until';
-  const MAX_FAILS = 5;
-  const LOCK_MS = 5 * 60 * 1000;
+
+  try {
+    sessionStorage.removeItem('cs_login_failures');
+    sessionStorage.removeItem('cs_login_locked_until');
+  } catch (_) {}
 
   function showError(message) {
     if (!errorBox) return;
@@ -31,45 +32,22 @@ document.addEventListener('DOMContentLoaded', () => {
       button.disabled = false;
     }
   }
-  function isLocked() {
-    try { return Number(sessionStorage.getItem(LOCK_KEY) || 0) > Date.now(); }
-    catch (_) { return false; }
-  }
-  function recordFailure() {
-    try {
-      const count = Number(sessionStorage.getItem(FAIL_KEY) || 0) + 1;
-      if (count >= MAX_FAILS) {
-        sessionStorage.setItem(LOCK_KEY, String(Date.now() + LOCK_MS));
-        sessionStorage.setItem(FAIL_KEY, '0');
-      } else sessionStorage.setItem(FAIL_KEY, String(count));
-    } catch (_) {}
-  }
-  function clearFailures() {
-    try { sessionStorage.removeItem(FAIL_KEY); sessionStorage.removeItem(LOCK_KEY); } catch (_) {}
-  }
   form?.addEventListener('submit', async event => {
     event.preventDefault();
     clearError();
-    if (isLocked()) {
-      showError('Too many failed attempts. Please wait a few minutes and try again.');
-      return;
-    }
     const regNo = CSAuth.normalizeRegNo(regInput.value);
     const password = String(passInput.value || '');
     if (!CSAuth.isValidRegNo(regNo) || password.length < 1 || password.length > 128) {
-      recordFailure();
       showError('Enter a valid registration number and password.');
       return;
     }
     setBusy(true);
     try {
       const session = await CSAuth.signIn(regNo, password);
-      clearFailures();
       button.textContent = 'Access granted';
       window.location.replace(session.role === 'admin' ? 'dashboard.html' : 'index.html');
     } catch (error) {
       console.warn('Firebase sign-in failed:', String(error?.code || 'unknown'));
-      recordFailure();
       if (error?.code === 'auth/too-many-requests') {
         showError('Too many failed attempts. Please wait a few minutes and try again.');
       } else if (error?.code === 'auth/invalid-login-credentials') {
@@ -80,6 +58,8 @@ document.addEventListener('DOMContentLoaded', () => {
         showError('Your authenticated account could not access its trusted portal mapping. Contact the department administrator.');
       } else if (error?.code === 'auth/network-request-failed') {
         showError('Connection failed. Check your internet connection and try again.');
+      } else if (['backend-unconfigured', 'backend-unavailable', 'backend-auth-unavailable', 'internal-error', 'proxy/untrusted-origin', 'auth/broker-error'].includes(error?.code)) {
+        showError('Authentication service is temporarily unavailable. Please try again later or contact the department administrator.');
       } else if (String(error?.message || '').includes('Firebase is disabled on this host')) {
         showError('Sign-in is unavailable on this domain. Contact the department administrator.');
       } else {

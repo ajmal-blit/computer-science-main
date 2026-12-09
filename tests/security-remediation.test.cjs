@@ -103,6 +103,21 @@ test('PWA install button remains wired through the existing external controller'
   assert.match(client, /querySelectorAll\('\.pwa-install-btn'\)[\s\S]*button\.addEventListener\('click'[\s\S]*window\.installPWA\(\)/);
 });
 
+test('canonical SEO metadata aligns with https://csdept2026.vercel.app', () => {
+  const sitemap = read('sitemap.xml');
+  const robots = read('robots.txt');
+  const readme = read('README.md');
+  assert.match(robots, /^Sitemap: https:\/\/csdept2026\.vercel\.app\/sitemap\.xml\s*$/m);
+  assert.doesNotMatch(sitemap, /computer-science-main\.vercel\.app/);
+  assert.doesNotMatch(robots, /computer-science-main\.vercel\.app/);
+  assert.doesNotMatch(readme, /computer-science-main\.vercel\.app/);
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.length >= 8);
+  for (const loc of locs) {
+    assert.ok(loc.startsWith('https://csdept2026.vercel.app/'), `unexpected sitemap URL ${loc}`);
+  }
+});
+
 test('Auth emulator integration harness is fixed to the approved demo project and loopback endpoints', () => {
   const integration = read('tests/auth-emulator.integration.cjs');
   assert.ok(integration.includes("const PROJECT_ID = 'demo-cs-dept-local';"));

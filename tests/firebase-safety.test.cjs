@@ -238,7 +238,7 @@ test('browser Firebase never uses production config on non-production hosts', ()
 });
 
 test('known production origin retains the existing production Firebase configuration unchanged', () => {
-  const { auth, calls } = loadBrowserAuth({ hostname: 'computer-science-main.vercel.app' });
+  const { auth, calls } = loadBrowserAuth({ hostname: 'csdept2026.vercel.app' });
   const environment = auth.resolveFirebaseEnvironment();
   assert.equal(environment.mode, 'production');
   assert.equal(environment.config.projectId, PRODUCTION_PROJECT_ID);
@@ -247,6 +247,9 @@ test('known production origin retains the existing production Firebase configura
   assert.equal(calls.initialized[0].projectId, PRODUCTION_PROJECT_ID);
   assert.equal(calls.authEmulator.length, 0);
   assert.equal(calls.databaseEmulator.length, 0);
+
+  const legacy = loadBrowserAuth({ hostname: 'computer-science-main.vercel.app' });
+  assert.throws(() => legacy.auth.initFirebase(), /Firebase is disabled on this host/);
 });
 
 test('an already initialized production app is rejected on localhost', () => {

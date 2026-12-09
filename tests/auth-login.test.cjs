@@ -178,6 +178,33 @@ test('invalid broker credentials and server 429 throttles fail without querying 
   await assert.rejects(throttled.auth.signIn('GVAZSCS998', 'synthetic-password'), (error) => error.code === 'auth/too-many-requests');
   assert.equal(throttled.calls.signInWithCustomToken.length, 0);
   assert.deepEqual(throttled.calls.refs, []);
+
+  // Missing backend URL (503) and unavailable backend (502) fail safely without creating a session.
+  for (const [status, code] of [[503, 'backend-unconfigured'], [502, 'backend-unavailable']]) {
+    const down = loadAuth({
+      brokerResponse: { status, body: { error: { code, message: 'Unavailable' } } }
+    });
+    await assert.rejects(down.auth.signIn('GVAZSCS998', 'synthetic-password'), (error) => error.code === code);
+    assert.equal(down.auth.getSession(), null);
+    assert.equal(down.calls.signInWithCustomToken.length, 0);
+  }
+
+  // Empty credentials and malformed/invalid custom token are rejected without granting a session.
+  await assert.rejects(app.auth.signIn('', 'synthetic-password'), /Invalid registration number/);
+  await assert.rejects(app.auth.signIn('GVAZSCS998', ''), /Enter a valid registration number and password/);
+  const badTokenApp = loadAuth({
+    brokerResponse: { status: 200, body: { customToken: 'bad-token' } },
+    mapping: { regNo: 'GVAZSCS998', name: 'Synthetic Student', role: 'student' }
+  });
+  await assert.rejects(badTokenApp.auth.signIn('GVAZSCS998', 'synthetic-password'), (error) => error.code === 'auth/invalid-login-credentials');
+  assert.equal(badTokenApp.auth.getSession(), null);
+
+  // Teacher sign-in preserves teacher role and does not elevate to admin.
+  const teacherApp = loadAuth({
+    mapping: { regNo: 'GVAZSCS995', name: 'Synthetic Teacher', role: 'teacher' }
+  });
+  const teacherSession = await teacherApp.auth.signIn('GVAZSCS995', 'synthetic-password');
+  assert.equal(teacherSession.role, 'teacher');
 });
 
 test('an absent or mismatched trusted mapping signs out and grants no session', async () => {
@@ -206,15 +233,15 @@ test('restored session derives role from authUsers mapping, not client storage',
   assert.equal(unauthenticated.storage.get('isLoggedIn'), 'true', 'existing user storage is not cleared');
 });
 
-test('canonical HTTPS production host works while pending, HTTP, and unknown hosts fail closed', () => {
-  const httpsProd = loadAuth({ hostname: 'computer-science-main.vercel.app', protocol: 'https:', search: '' });
+test('canonical HTTPS production host works while pending, legacy, HTTP, and unknown hosts fail closed', () => {
+  const httpsProd = loadAuth({ hostname: 'csdept2026.vercel.app', protocol: 'https:', search: '' });
   assert.equal(httpsProd.auth.resolveFirebaseEnvironment().mode, 'production');
 
-  const httpProd = loadAuth({ hostname: 'computer-science-main.vercel.app', protocol: 'http:', search: '' });
+  const httpProd = loadAuth({ hostname: 'csdept2026.vercel.app', protocol: 'http:', search: '' });
   assert.throws(() => httpProd.auth.initFirebase(), /requires HTTPS/);
   assert.equal(httpProd.calls.app.length, 0);
 
-  const nonStdPortProd = loadAuth({ hostname: 'computer-science-main.vercel.app', protocol: 'https:', port: '8443', search: '' });
+  const nonStdPortProd = loadAuth({ hostname: 'csdept2026.vercel.app', protocol: 'https:', port: '8443', search: '' });
   assert.throws(() => nonStdPortProd.auth.initFirebase(), /standard HTTPS port/);
 
   const app = loadAuth({ hostname: 'gvc-cs.vercel.app', protocol: 'https:', search: '' });
@@ -223,9 +250,9 @@ test('canonical HTTPS production host works while pending, HTTP, and unknown hos
   assert.equal(app.calls.app.length, 0, 'no Firebase app is initialized for the pending candidate');
   assert.equal(app.calls.brokerCalls.length, 0);
 
-  const staleAlias = loadAuth({ hostname: 'csdept2026.vercel.app', protocol: 'https:', search: '' });
-  assert.throws(() => staleAlias.auth.initFirebase(), /Firebase is disabled on this host/);
-  assert.equal(staleAlias.calls.app.length, 0);
+  const legacyAlias = loadAuth({ hostname: 'computer-science-main.vercel.app', protocol: 'https:', search: '' });
+  assert.throws(() => legacyAlias.auth.initFirebase(), /Firebase is disabled on this host/);
+  assert.equal(legacyAlias.calls.app.length, 0);
 });
 
 test('unknown Vercel preview hostname fails closed without initializing Firebase', () => {
@@ -321,7 +348,7 @@ test('registration number normalization and email alias generation support stude
   assert.equal(app.calls.brokerCalls[0].regNo, 'ADMIN');
 
   const prodApp = loadAuth({
-    hostname: 'computer-science-main.vercel.app',
+    hostname: 'csdept2026.vercel.app',
     protocol: 'https:',
     search: '',
     mapping: { regNo: 'GVAZSCS002', name: 'Prod Student', role: 'student' }
@@ -406,4 +433,97 @@ test('concurrent and same-page getSessionAsync calls avoid redundant Auth and da
   await app.auth.logout(false);
   assert.equal(await app.auth.getSessionAsync(), null);
   assert.equal(app.auth.getSession(), null);
+});
+
+test('login.js handles broker outage codes and does not impose a client-side sessionStorage lockout across retries', async () => {
+  const loginSource = fs.readFileSync(path.join(ROOT, 'login.js'), 'utf8');
+  let domContentLoadedHandler = null;
+  let submitHandler = null;
+  const sessionStore = new Map([
+    ['cs_login_failures', '5'],
+    ['cs_login_locked_until', String(Date.now() + 300000)]
+  ]);
+  const elements = {
+    loginForm: {
+      addEventListener(type, fn) {
+        if (type === 'submit') submitHandler = fn;
+      }
+    },
+    submitBtn: { textContent: 'Authenticate →', disabled: false, dataset: {} },
+    errorMessage: { textContent: '', style: { display: 'none' } },
+    regInput: { value: 'GVAZSCS998', addEventListener() {} },
+    passInput: { value: '', addEventListener() {} }
+  };
+  const replacements = [];
+  const nextBehavior = [];
+
+  vm.runInNewContext(loginSource, {
+    document: {
+      addEventListener(type, fn) {
+        if (type === 'DOMContentLoaded') domContentLoadedHandler = fn;
+      },
+      getElementById(id) {
+        return elements[id] || null;
+      }
+    },
+    sessionStorage: {
+      removeItem(k) { sessionStore.delete(k); },
+      getItem(k) { return sessionStore.has(k) ? sessionStore.get(k) : null; },
+      setItem(k, v) { sessionStore.set(k, String(v)); }
+    },
+    location: { search: '' },
+    window: {
+      location: {
+        replace(url) { replacements.push(url); }
+      }
+    },
+    URLSearchParams,
+    CSAuth: {
+      normalizeRegNo: (v) => String(v || '').trim().toUpperCase(),
+      isValidRegNo: (v) => /^GVAZSCS\d{3}$/.test(v),
+      async signIn() {
+        const action = nextBehavior.shift();
+        if (action.errorCode) {
+          const err = new Error(action.errorCode);
+          err.code = action.errorCode;
+          throw err;
+        }
+        return action.session;
+      }
+    },
+    console: { warn() {} }
+  });
+
+  domContentLoadedHandler();
+  assert.equal(sessionStore.has('cs_login_failures'), false);
+  assert.equal(sessionStore.has('cs_login_locked_until'), false);
+
+  for (const errorCode of [
+    'backend-unconfigured',
+    'backend-unavailable',
+    'backend-auth-unavailable',
+    'internal-error',
+    'proxy/untrusted-origin',
+    'auth/broker-error'
+  ]) {
+    nextBehavior.push({ errorCode });
+    elements.passInput.value = 'Attempt1!';
+    await submitHandler({ preventDefault() {} });
+    assert.match(elements.errorMessage.textContent, /Authentication service is temporarily unavailable/);
+    assert.equal(elements.submitBtn.disabled, false);
+    assert.equal(elements.passInput.value, '');
+  }
+
+  for (let i = 0; i < 6; i += 1) {
+    nextBehavior.push({ errorCode: 'auth/too-many-requests' });
+    elements.passInput.value = 'Attempt2!';
+    await submitHandler({ preventDefault() {} });
+    assert.match(elements.errorMessage.textContent, /Too many failed attempts/);
+  }
+  assert.equal(sessionStore.has('cs_login_locked_until'), false);
+
+  nextBehavior.push({ session: { role: 'student' } });
+  elements.passInput.value = 'Recovered1!';
+  await submitHandler({ preventDefault() {} });
+  assert.equal(replacements[0], 'index.html');
 });

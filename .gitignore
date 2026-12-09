@@ -26,3 +26,6 @@ ui-debug.log
 **/*firebase-adminsdk*.json
 **/firebase-admin-key*.json
 **/serviceAccountKey*.json
+
+# Isolated staging client build directory
+dist-staging/

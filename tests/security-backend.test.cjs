@@ -10,7 +10,20 @@ const { provisionCredentialVerifier } = require('../backend/provision.cjs');
 const { cleanupExpiredBuckets } = require('../backend/rate-limiter.cjs');
 const { createForumBackup, verifyForumMigration, scrubForumRecords } = require('../scripts/scrub-forum-regno.cjs');
 const { provisionFromStudentDb, resetAccountCredentials } = require('../scripts/provision-broker-accounts.cjs');
+const {
+  SYNTHETIC_ACCOUNTS,
+  resolveProvisioningTarget,
+  provisionSyntheticStagingAccounts,
+  cleanupSyntheticStagingAccounts
+} = require('../scripts/provision-staging-accounts.cjs');
+const {
+  validateStagingBuildConfig,
+  prepareStagingClient
+} = require('../scripts/prepare-staging-client.cjs');
 const vercelApiProxy = require('../api/[...path].js');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 function createInMemoryRtdb(initialData = {}, validTokens = new Map()) {
   const db = JSON.parse(JSON.stringify(initialData));
@@ -489,10 +502,14 @@ test('Vercel /api proxy fails closed, filters routes, enforces proxy shared secr
     const insecureUrl = await runProxy({});
     assert.equal(insecureUrl.status, 503);
 
+    process.env.PORTAL_BACKEND_URL = 'https://127.0.0.1:8443';
+    assert.equal((await runProxy({})).status, 503);
+
     process.env.PORTAL_BACKEND_URL = 'https://staging-backend.invalid';
     process.env.PORTAL_PROXY_SHARED_SECRET = 'edge-proxy-secret-at-least-32-chars-long';
     assert.equal((await runProxy({ url: '/api/admin/secrets' })).status, 404);
     assert.equal((await runProxy({ method: 'GET', url: '/api/auth/login' })).status, 405);
+    assert.equal((await runProxy({ method: 'GET', url: '/api/forum/queries' })).status, 405);
 
     const capturedFetch = [];
     global.fetch = async (target, init) => {
@@ -505,7 +522,11 @@ test('Vercel /api proxy fails closed, filters routes, enforces proxy shared secr
 
     const ok = await runProxy({
       body: JSON.stringify({ regNo: 'GVAZSCS901', password: 'SyntheticPassword1!' }),
-      headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.44' }
+      headers: {
+        'content-type': 'application/json',
+        'x-forwarded-for': '198.51.100.1',
+        'x-vercel-forwarded-for': '203.0.113.44'
+      }
     });
     assert.equal(ok.status, 200);
     assert.equal(ok.body.customToken, 'edge-token');
@@ -513,17 +534,30 @@ test('Vercel /api proxy fails closed, filters routes, enforces proxy shared secr
     assert.equal(capturedFetch[0].init.headers['X-Portal-Proxy-Secret'], 'edge-proxy-secret-at-least-32-chars-long');
     assert.equal(capturedFetch[0].init.headers['X-Forwarded-For'], '203.0.113.44');
 
-    // Verify backend handlers reject direct calls missing X-Portal-Proxy-Secret while allowing /healthz.
+    const healthOk = await runProxy({ method: 'GET', url: '/api/health', body: '' });
+    assert.equal(healthOk.status, 200);
+
+    global.fetch = async () => { throw new Error('internal upstream socket stack leak'); };
+    const upstreamErr = await runProxy({ body: JSON.stringify({ regNo: 'GVAZSCS901', password: 'x' }) });
+    assert.equal(upstreamErr.status, 502);
+    assert.equal(JSON.stringify(upstreamErr.body).includes('socket stack'), false);
+
+    // Verify default canonical cloud origin matches csdept2026.vercel.app and proxy secret enforcement works.
     const cloudConfig = resolveBackendConfig({
       FIREBASE_PROJECT_ID: 'demo-cs-dept-local',
       FIREBASE_DATABASE_URL: 'https://demo-cs-dept-local.firebasedatabase.app',
       AUTH_RATE_LIMIT_HMAC_SECRET: 'cloud-hmac-secret-at-least-32-characters-long',
       PORTAL_PROXY_SHARED_SECRET: 'edge-proxy-secret-at-least-32-chars-long'
     });
+    assert.equal(cloudConfig.allowedOrigins.has('https://csdept2026.vercel.app'), true);
+    assert.equal(cloudConfig.allowedOrigins.has('https://computer-science-main.vercel.app'), false);
     const rtdb = createInMemoryRtdb();
     const handlers = createPortalHandlers({ config: cloudConfig, rtdb });
     assert.equal((await invoke(handlers, 'GET', '/healthz')).status, 200);
     assert.equal((await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS901', password: 'x' })).status, 403);
+    assert.equal((await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS901', password: 'x' }, {
+      headers: { origin: 'https://computer-science-main.vercel.app' }
+    })).status, 403);
   } finally {
     global.fetch = origFetch;
     if (prevUrl === undefined) delete process.env.PORTAL_BACKEND_URL;
@@ -563,4 +597,403 @@ test('Broker provisioning utility creates salted scrypt verifiers and clears acc
   assert.equal(oldFails.status, 401);
   const ok2 = await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS910', password: 'RotatedPassword!456' });
   assert.equal(ok2.status, 200);
+});
+
+test('Disabled accounts are rejected identically at login AND blocked immediately on forum endpoints', async () => {
+  const config = makeTestEnv();
+  const tokens = new Map([['tok-disabled', { uid: 'uid-dis-1' }]]);
+  const rtdb = createInMemoryRtdb({
+    authUsers: { 'uid-dis-1': { regNo: 'GVAZSCS915', name: 'Disabled User', role: 'student' } }
+  }, tokens);
+  await provisionCredentialVerifier({ config, rtdb, regNo: 'GVAZSCS915', uid: 'uid-dis-1', password: 'ActivePass!1', disabled: true });
+
+  const handlers = createPortalHandlers({ config, rtdb });
+  const wrongUser = await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS989', password: 'ActivePass!1' });
+  const disabledLogin = await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS915', password: 'ActivePass!1' });
+  assert.equal(disabledLogin.status, 401);
+  assert.deepEqual(disabledLogin.body, wrongUser.body, 'disabled account must return same generic error as nonexistent user');
+
+  const disabledForum = await invoke(
+    handlers,
+    'POST',
+    '/api/forum/queries',
+    { text: 'Attempt from disabled account' },
+    { headers: { authorization: 'Bearer tok-disabled' } }
+  );
+  assert.equal(disabledForum.status, 403);
+  assert.equal(disabledForum.body.error.code, 'auth/user-disabled');
+
+  const malformed = await invoke(handlers, 'POST', '/api/auth/login', undefined, { headers: { 'content-type': 'application/json' } });
+  // Empty stream parses as {} -> invalid credentials 401; malformed raw string checked below.
+  assert.equal(malformed.status, 401);
+});
+
+test('Synthetic staging account provisioning generates CSPRNG passwords, forbids production, and cleans up safely', async () => {
+  assert.throws(() => resolveProvisioningTarget({ FIREBASE_PROJECT_ID: 'cs-database-42dd0' }), /strictly forbidden/);
+
+  const rtdb = createInMemoryRtdb();
+  const env = {
+    FIREBASE_EMULATOR_MODE: 'true',
+    FIREBASE_PROJECT_ID: 'demo-cs-dept-local'
+  };
+  let seq = 1;
+  const created = await provisionSyntheticStagingAccounts({
+    env,
+    rtdb,
+    createAuthUid: async () => `synth-uid-${seq++}`
+  });
+
+  assert.deepEqual(Object.keys(created.credentials).sort(), ['GVAZSCS995', 'GVAZSCS997', 'GVAZSCS998']);
+  assert.notEqual(created.credentials.GVAZSCS998.password, created.credentials.GVAZSCS995.password);
+  assert.notEqual(created.credentials.GVAZSCS995.password, created.credentials.GVAZSCS997.password);
+  assert.equal(SYNTHETIC_ACCOUNTS.find((s) => s.regNo === 'GVAZSCS995').role, 'teacher');
+
+  const handlers = createPortalHandlers({ config: created.config, rtdb });
+  for (const [regNo, info] of Object.entries(created.credentials)) {
+    const res = await invoke(handlers, 'POST', '/api/auth/login', { regNo, password: info.password });
+    assert.equal(res.status, 200, `${regNo} login succeeds with provisioned CSPRNG password`);
+  }
+
+  const deletedUids = [];
+  const cleaned = await cleanupSyntheticStagingAccounts({
+    env,
+    rtdb,
+    deleteAuthUid: async (uid) => deletedUids.push(uid)
+  });
+  assert.equal(cleaned.deleted, 3);
+  assert.equal(deletedUids.length, 3);
+  assert.deepEqual(rtdb.db.authUsers, {});
+  assert.deepEqual(rtdb.db.serverPrivate.authAccounts, {});
+});
+
+test('Isolated staging client builder rejects production hosts/project and patches staging bundle without modifying checked-in files', () => {
+  assert.throws(() => validateStagingBuildConfig({
+    STAGING_VERCEL_HOST: 'csdept2026.vercel.app',
+    STAGING_FIREBASE_PROJECT_ID: 'gvc-cs-staging'
+  }), /exact non-production hostname/);
+  assert.throws(() => validateStagingBuildConfig({
+    STAGING_VERCEL_HOST: 'gvc-cs-staging.vercel.app',
+    STAGING_FIREBASE_PROJECT_ID: 'cs-database-42dd0',
+    STAGING_FIREBASE_DATABASE_URL: 'https://gvc-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app',
+    STAGING_FIREBASE_API_KEY: 'k', STAGING_FIREBASE_AUTH_DOMAIN: 'a', STAGING_FIREBASE_STORAGE_BUCKET: 's',
+    STAGING_FIREBASE_MESSAGING_SENDER_ID: 'm', STAGING_FIREBASE_APP_ID: 'id'
+  }), /dedicated non-production staging Firebase project/);
+
+  const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'gvc-staging-test-'));
+  try {
+    const built = prepareStagingClient({
+      outDir: tmpOut,
+      env: {
+        STAGING_VERCEL_HOST: 'gvc-cs-staging.vercel.app',
+        STAGING_FIREBASE_PROJECT_ID: 'gvc-cs-staging',
+        STAGING_FIREBASE_DATABASE_URL: 'https://gvc-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app',
+        STAGING_FIREBASE_API_KEY: 'staging-web-key',
+        STAGING_FIREBASE_AUTH_DOMAIN: 'gvc-cs-staging.firebaseapp.com',
+        STAGING_FIREBASE_STORAGE_BUCKET: 'gvc-cs-staging.firebasestorage.app',
+        STAGING_FIREBASE_MESSAGING_SENDER_ID: '999999999999',
+        STAGING_FIREBASE_APP_ID: '1:999999999999:web:staging'
+      }
+    });
+    assert.equal(built.stagingHost, 'gvc-cs-staging.vercel.app');
+    const stagedSec = fs.readFileSync(path.join(tmpOut, 'security.js'), 'utf8');
+    const stagedVercel = fs.readFileSync(path.join(tmpOut, 'vercel.json'), 'utf8');
+    assert.ok(stagedSec.includes('gvc-cs-staging.vercel.app'));
+    assert.ok(!stagedSec.includes('cs-database-42dd0'));
+    assert.ok(stagedVercel.includes('https://gvc-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app'));
+    assert.ok(!stagedVercel.includes('cs-database-42dd0-default-rtdb'));
+    const parsedVercel = JSON.parse(stagedVercel);
+    assert.equal(parsedVercel.rewrites, undefined);
+    assert.equal(fs.existsSync(path.join(tmpOut, 'api', '[...path].js')), true);
+    assert.equal(fs.existsSync(path.join(tmpOut, 'backend')), false);
+    assert.equal(fs.existsSync(path.join(tmpOut, 'database.rules.json')), false);
+    assert.equal(fs.existsSync(path.join(tmpOut, 'package.json')), false);
+  } finally {
+    fs.rmSync(tmpOut, { recursive: true, force: true });
+  }
+});
+
+test('Vercel /api proxy attaches X-Serverless-Authorization for private Cloud Run (WIF & SA JSON), preserves Firebase Authorization, caches tokens, and sanitizes upstream HTML errors', async () => {
+  const { generateKeyPairSync } = require('node:crypto');
+  const { Readable } = require('node:stream');
+  const keys = ['PORTAL_BACKEND_URL', 'PORTAL_PROXY_SHARED_SECRET', 'PORTAL_CLOUD_RUN_INVOKER_MODE', 'GCP_WIF_PROVIDER', 'GCP_SERVICE_ACCOUNT_EMAIL', 'VERCEL_OIDC_TOKEN', 'PORTAL_CLOUD_RUN_INVOKER_SA_JSON'];
+  const savedEnv = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  const origFetch = global.fetch;
+
+  const runProxy = async ({ method = 'POST', url = '/api/forum/queries', body = '{"text":"Q"}', headers = {} }) => {
+    const resHeaders = {};
+    let bodyOut = '';
+    const res = {
+      statusCode: 200,
+      setHeader(k, v) { resHeaders[k.toLowerCase()] = v; },
+      end(chunk) { bodyOut = chunk ? String(chunk) : ''; }
+    };
+    const req = Readable.from(body ? [Buffer.from(body, 'utf8')] : []);
+    req.method = method;
+    req.url = url;
+    req.headers = headers;
+    await vercelApiProxy(req, res);
+    return { status: res.statusCode, headers: resHeaders, body: bodyOut ? JSON.parse(bodyOut) : null };
+  };
+
+  const makeJwt = (expOffsetSec = 3600) => {
+    const header = Buffer.from(JSON.stringify({ alg: 'RS256' })).toString('base64url');
+    const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + expOffsetSec })).toString('base64url');
+    return `${header}.${payload}.sig`;
+  };
+
+  try {
+    process.env.PORTAL_BACKEND_URL = 'https://staging-broker.run.app';
+    process.env.PORTAL_PROXY_SHARED_SECRET = 'edge-proxy-secret-at-least-32-chars-long';
+
+    // 1. Missing WIF credentials fails closed with 503 before calling Cloud Run.
+    vercelApiProxy.__resetTokenCacheForTests();
+    process.env.PORTAL_CLOUD_RUN_INVOKER_MODE = 'wif';
+    delete process.env.GCP_WIF_PROVIDER;
+    delete process.env.GCP_SERVICE_ACCOUNT_EMAIL;
+    delete process.env.VERCEL_OIDC_TOKEN;
+    let upstreamCalled = false;
+    global.fetch = async () => { upstreamCalled = true; throw new Error('Should not reach fetch'); };
+    const missingWif = await runProxy({});
+    assert.equal(missingWif.status, 503);
+    assert.equal(missingWif.body.error.code, 'backend-unconfigured');
+    assert.equal(upstreamCalled, false);
+
+    // 2. WIF exchanges Vercel OIDC -> STS -> IAM generateIdToken, sends X-Serverless-Authorization without overwriting Firebase Authorization, and caches token.
+    vercelApiProxy.__resetTokenCacheForTests();
+    process.env.GCP_WIF_PROVIDER = 'projects/12345/locations/global/workloadIdentityPools/vercel/providers/oidc';
+    process.env.GCP_SERVICE_ACCOUNT_EMAIL = 'vercel-invoker@staging-proj.iam.gserviceaccount.com';
+    const wifIdToken = makeJwt(3600);
+    const fetchLog = [];
+    global.fetch = async (target, init) => {
+      fetchLog.push({ target: String(target), init });
+      if (String(target) === 'https://sts.googleapis.com/v1/token') {
+        return new Response(JSON.stringify({ access_token: 'sts-access-tok' }), { status: 200 });
+      }
+      if (String(target).includes(':generateIdToken')) {
+        assert.equal(JSON.parse(init.body).audience, 'https://staging-broker.run.app');
+        return new Response(JSON.stringify({ token: wifIdToken }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    const firstForum = await runProxy({
+      headers: {
+        'x-vercel-oidc-token': 'vercel-hdr.vercel-payload.vercel-sig',
+        authorization: 'Bearer firebase-student-id-token'
+      }
+    });
+    assert.equal(firstForum.status, 200);
+    assert.equal(fetchLog.length, 3);
+    const backendCall1 = fetchLog[2];
+    assert.equal(backendCall1.init.headers.Authorization, 'Bearer firebase-student-id-token');
+    assert.equal(backendCall1.init.headers['X-Serverless-Authorization'], `Bearer ${wifIdToken}`);
+
+    // Second call uses cached Cloud Run ID token (only 1 backend fetch).
+    const secondForum = await runProxy({
+      headers: {
+        'x-vercel-oidc-token': 'vercel-hdr.vercel-payload.vercel-sig',
+        authorization: 'Bearer firebase-student-id-token'
+      }
+    });
+    assert.equal(secondForum.status, 200);
+    assert.equal(fetchLog.length, 4);
+
+    // 3. SA JSON mode signs RS256 assertion with target_audience and sanitizes upstream non-JSON Cloud Run 403 HTML.
+    vercelApiProxy.__resetTokenCacheForTests();
+    delete process.env.GCP_WIF_PROVIDER;
+    delete process.env.GCP_SERVICE_ACCOUNT_EMAIL;
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    process.env.PORTAL_CLOUD_RUN_INVOKER_MODE = 'sa-json';
+    process.env.PORTAL_CLOUD_RUN_INVOKER_SA_JSON = JSON.stringify({
+      client_email: 'invoker-sa@staging-proj.iam.gserviceaccount.com',
+      private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+      token_uri: 'https://oauth2.googleapis.com/token'
+    });
+    const saIdToken = makeJwt(3600);
+    const saCalls = [];
+    global.fetch = async (target, init) => {
+      saCalls.push({ target: String(target), init });
+      if (String(target) === 'https://oauth2.googleapis.com/token') {
+        const params = new URLSearchParams(init.body);
+        const assertion = params.get('assertion');
+        const payload = JSON.parse(Buffer.from(assertion.split('.')[1], 'base64url').toString('utf8'));
+        assert.equal(payload.target_audience, 'https://staging-broker.run.app');
+        assert.equal(payload.iss, 'invoker-sa@staging-proj.iam.gserviceaccount.com');
+        return new Response(JSON.stringify({ id_token: saIdToken }), { status: 200 });
+      }
+      return new Response('<html><body>403 Forbidden from Cloud Run IAM</body></html>', { status: 403 });
+    };
+
+    const saUpstream403 = await runProxy({
+      method: 'GET',
+      url: '/api/health',
+      body: '',
+      headers: {
+        'x-serverless-authorization': 'spoofed-client-header',
+        authorization: 'Bearer should-not-reach-health'
+      }
+    });
+    assert.equal(saUpstream403.status, 403);
+    assert.equal(saUpstream403.body.error.code, 'backend-auth-unavailable');
+    assert.equal(JSON.stringify(saUpstream403.body).includes('<html>'), false);
+    assert.equal(saCalls[1].init.headers['X-Serverless-Authorization'], `Bearer ${saIdToken}`);
+    assert.equal(saCalls[1].init.headers.Authorization, undefined, '/api/health must not forward Authorization');
+
+    // 4. POST /api/auth/login must NOT forward caller Authorization (Firebase ID token) to broker.
+    const loginCall = await runProxy({
+      method: 'POST',
+      url: '/api/auth/login',
+      body: JSON.stringify({ regNo: 'GVAZSCS901', password: 'pw' }),
+      headers: { authorization: 'Bearer caller-firebase-token-must-be-stripped' }
+    });
+    assert.equal(loginCall.status, 403);
+    assert.equal(saCalls[2].init.headers.Authorization, undefined, '/api/auth/login must strip Authorization');
+
+    // 5. Reject non-Google token_uri in SA JSON to prevent JWT assertion exfiltration.
+    vercelApiProxy.__resetTokenCacheForTests();
+    process.env.PORTAL_CLOUD_RUN_INVOKER_SA_JSON = JSON.stringify({
+      client_email: 'invoker-sa@staging-proj.iam.gserviceaccount.com',
+      private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+      token_uri: 'https://evil.example.invalid/token'
+    });
+    const badTokenUri = await runProxy({ method: 'GET', url: '/api/health', body: '' });
+    assert.equal(badTokenUri.status, 503);
+    assert.equal(badTokenUri.body.error.code, 'backend-unconfigured');
+  } finally {
+    vercelApiProxy.__resetTokenCacheForTests();
+    global.fetch = origFetch;
+    for (const k of keys) {
+      if (savedEnv[k] === undefined) delete process.env[k];
+      else process.env[k] = savedEnv[k];
+    }
+  }
+});
+
+test('Vercel /api proxy handles malformed OIDC, failed STS/IAM, expired/wrong-aud tokens, concurrent cold starts, and cross-audience cache isolation', async () => {
+  const { Readable } = require('node:stream');
+  const keys = ['PORTAL_BACKEND_URL', 'PORTAL_PROXY_SHARED_SECRET', 'PORTAL_CLOUD_RUN_INVOKER_MODE', 'GCP_WIF_PROVIDER', 'GCP_SERVICE_ACCOUNT_EMAIL', 'VERCEL_OIDC_TOKEN'];
+  const savedEnv = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  const origFetch = global.fetch;
+
+  const runProxy = async (url = '/api/health') => {
+    let bodyOut = '';
+    const res = {
+      statusCode: 200,
+      setHeader() {},
+      end(chunk) { bodyOut = chunk ? String(chunk) : ''; }
+    };
+    const req = Readable.from([]);
+    req.method = 'GET';
+    req.url = url;
+    req.headers = { 'x-vercel-oidc-token': process.env.TEST_OIDC_HEADER || 'a.b.c' };
+    await vercelApiProxy(req, res);
+    return { status: res.statusCode, body: bodyOut ? JSON.parse(bodyOut) : null };
+  };
+
+  const makeAudienceJwt = (expOffsetSec, aud) => {
+    const header = Buffer.from(JSON.stringify({ alg: 'RS256' })).toString('base64url');
+    const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + expOffsetSec, aud })).toString('base64url');
+    return `${header}.${payload}.sig`;
+  };
+
+  try {
+    process.env.PORTAL_BACKEND_URL = 'https://service-a.run.app';
+    process.env.PORTAL_PROXY_SHARED_SECRET = 'edge-proxy-secret-at-least-32-chars-long';
+    process.env.PORTAL_CLOUD_RUN_INVOKER_MODE = 'wif';
+    process.env.GCP_WIF_PROVIDER = 'projects/123456/locations/global/workloadIdentityPools/vercel-pool/providers/vercel-oidc';
+    process.env.GCP_SERVICE_ACCOUNT_EMAIL = 'vercel-invoker@staging-proj.iam.gserviceaccount.com';
+
+    // Invalid WIF provider path fails closed before network calls.
+    vercelApiProxy.__resetTokenCacheForTests();
+    const savedProvider = process.env.GCP_WIF_PROVIDER;
+    process.env.GCP_WIF_PROVIDER = 'invalid/../provider';
+    let networkCalled = false;
+    global.fetch = async () => { networkCalled = true; throw new Error('unexpected'); };
+    assert.equal((await runProxy()).status, 503);
+    assert.equal(networkCalled, false);
+    process.env.GCP_WIF_PROVIDER = savedProvider;
+
+    // Malformed OIDC JWT fails closed before calling STS.
+    process.env.TEST_OIDC_HEADER = 'not-a-jwt';
+    const malformedOidc = await runProxy();
+    assert.equal(malformedOidc.status, 503);
+    assert.equal(malformedOidc.body.error.code, 'backend-auth-unavailable');
+    assert.equal(networkCalled, false);
+    delete process.env.TEST_OIDC_HEADER;
+
+    // Failed STS exchange -> 503 backend-auth-unavailable.
+    vercelApiProxy.__resetTokenCacheForTests();
+    global.fetch = async () => new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 });
+    const stsFail = await runProxy();
+    assert.equal(stsFail.status, 503);
+    assert.equal(stsFail.body.error.code, 'backend-auth-unavailable');
+
+    // Failed IAM generateIdToken -> 503 backend-auth-unavailable.
+    vercelApiProxy.__resetTokenCacheForTests();
+    global.fetch = async (target) => {
+      if (String(target).includes('sts.googleapis.com')) {
+        return new Response(JSON.stringify({ access_token: 'sts-ok' }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ error: { message: 'PERMISSION_DENIED' } }), { status: 403 });
+    };
+    assert.equal((await runProxy()).status, 503);
+
+    // Already-expired ID token and wrong-audience ID token both fail closed.
+    for (const badToken of [makeAudienceJwt(-10, 'https://service-a.run.app'), makeAudienceJwt(3600, 'https://other-service.run.app')]) {
+      vercelApiProxy.__resetTokenCacheForTests();
+      global.fetch = async (target) => {
+        if (String(target).includes('sts.googleapis.com')) return new Response(JSON.stringify({ access_token: 'sts-ok' }), { status: 200 });
+        if (String(target).includes(':generateIdToken')) return new Response(JSON.stringify({ token: badToken }), { status: 200 });
+        throw new Error('Must not invoke backend with bad token');
+      };
+      assert.equal((await runProxy()).status, 503);
+    }
+
+    // Concurrent cold-start requests coalesce to ONE STS + IAM token mint; short-TTL token refreshes pre-expiry; new backend URL isolates cache.
+    vercelApiProxy.__resetTokenCacheForTests();
+    let stsCount = 0;
+    let iamCount = 0;
+    let nextTtlSec = 30; // <60s buffer: used by concurrent batch, then pre-expiry check forces refresh on subsequent serial call
+    global.fetch = async (target, init) => {
+      const url = String(target);
+      if (url.includes('sts.googleapis.com')) {
+        stsCount += 1;
+        await new Promise((r) => setTimeout(r, 15));
+        return new Response(JSON.stringify({ access_token: 'sts-ok' }), { status: 200 });
+      }
+      if (url.includes(':generateIdToken')) {
+        iamCount += 1;
+        const body = JSON.parse(init.body);
+        return new Response(JSON.stringify({ token: makeAudienceJwt(nextTtlSec, body.audience) }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    const burst = await Promise.all([runProxy(), runProxy(), runProxy()]);
+    assert.deepEqual(burst.map((r) => r.status), [200, 200, 200]);
+    assert.equal(stsCount, 1);
+    assert.equal(iamCount, 1);
+
+    // Next call refreshes because 30s < 60s expiry window.
+    nextTtlSec = 3600;
+    assert.equal((await runProxy()).status, 200);
+    assert.equal(iamCount, 2);
+
+    // Subsequent call on same audience hits cache.
+    assert.equal((await runProxy()).status, 200);
+    assert.equal(iamCount, 2);
+
+    // Changing PORTAL_BACKEND_URL mints a separate audience token instead of crossing audiences.
+    process.env.PORTAL_BACKEND_URL = 'https://service-b.run.app';
+    assert.equal((await runProxy()).status, 200);
+    assert.equal(iamCount, 3);
+  } finally {
+    delete process.env.TEST_OIDC_HEADER;
+    vercelApiProxy.__resetTokenCacheForTests();
+    global.fetch = origFetch;
+    for (const k of keys) {
+      if (savedEnv[k] === undefined) delete process.env[k];
+      else process.env[k] = savedEnv[k];
+    }
+  }
 });

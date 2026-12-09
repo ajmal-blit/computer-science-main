@@ -157,6 +157,11 @@ function createPortalHandlers({ config, rtdb, now = () => Date.now(), logEvent =
     if (!mapping || !isValidRegNo(regNo) || !SUPPORTED_ROLES.has(role)) {
       throw Object.assign(new Error('Account has no valid portal mapping.'), { status: 403, code: 'auth/user-mapping-missing' });
     }
+    const credentialKey = hmacKey(config.hmacSecret, 'auth-acct', regNo);
+    const credentialRecord = await rtdb.rtdbGet(`serverPrivate/authAccounts/${credentialKey}`);
+    if (credentialRecord && credentialRecord.disabled) {
+      throw Object.assign(new Error('Account access is disabled.'), { status: 403, code: 'auth/user-disabled' });
+    }
     return { uid: verified.uid, mapping: { ...mapping, regNo, role } };
   }
 

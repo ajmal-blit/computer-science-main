@@ -85,8 +85,10 @@ function startLocalDevServer({
 
     const baseName = path.basename(filePath);
     if (
+      relPath.startsWith('/api/') ||
       relPath.startsWith('/backend/') ||
       relPath.startsWith('/functions/') ||
+      relPath.startsWith('/node_modules/') ||
       relPath.startsWith('/scripts/') ||
       relPath.startsWith('/tests/') ||
       baseName.startsWith('.')

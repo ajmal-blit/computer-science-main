@@ -6,7 +6,7 @@ const AUTH_EMULATOR_HOST = '127.0.0.1:9099';
 const DATABASE_EMULATOR_HOST = '127.0.0.1:9000';
 const DATABASE_EMULATOR_URL = 'http://127.0.0.1:9000/?ns=demo-cs-dept-local-default-rtdb';
 const DEFAULT_EMULATOR_HMAC_SECRET = 'emulator-only-not-for-production-hmac-key-32b';
-const CANONICAL_PRODUCTION_ORIGIN = 'https://computer-science-main.vercel.app';
+const CANONICAL_PRODUCTION_ORIGIN = 'https://csdept2026.vercel.app';
 
 function toPositiveInt(value, fallback) {
   const num = Number(value);
