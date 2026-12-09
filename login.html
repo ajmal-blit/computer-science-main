@@ -55,13 +55,17 @@
                 <form id="loginForm">
                     <div class="input-group">
                         <label for="regInput">Reg Number</label>
-                        <input type="text" id="regInput" placeholder="e.g. GVAZSCS001" required autocomplete="off"/>
+                        <input type="text" id="regInput" placeholder="e.g. GVAZSCS001" required autocomplete="username" autocapitalize="characters"/>
                     </div>
                     <div class="input-group">
                         <label for="passInput">Passcode</label>
-                        <input type="password" id="passInput" placeholder="••••••••" required/>
+                        <div class="password-field-wrap">
+                            <input type="password" id="passInput" placeholder="••••••••" required autocomplete="current-password"/>
+                            <button type="button" id="togglePassBtn" class="password-toggle-btn" aria-label="Show passcode" aria-pressed="false">Show</button>
+                        </div>
                     </div>
                     <button type="submit" id="submitBtn" class="btn-submit">Authenticate →</button>
+                    <p class="login-note">Use your department-issued registration number (e.g. <code>GVAZSCS001</code>) and passcode.</p>
                 </form>
             </div>
         </section>

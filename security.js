@@ -296,23 +296,45 @@
       if (response.status === 429 || code === 'auth/too-many-requests') {
         const throttled = new Error('Too many login attempts. Please wait and try again.');
         throttled.code = 'auth/too-many-requests';
+        throttled.status = response.status;
         throw throttled;
       }
       if (response.status === 401 || code === 'auth/invalid-login-credentials') {
         const invalid = new Error('Invalid registration number or password.');
         invalid.code = 'auth/invalid-login-credentials';
+        invalid.status = response.status;
         throw invalid;
       }
       const err = new Error((payload && payload.error && payload.error.message) || 'Authentication service error.');
       err.code = code || 'auth/broker-error';
+      err.status = response.status;
       throw err;
     }
     if (!payload || typeof payload.customToken !== 'string' || !payload.customToken) {
       const malformed = new Error('Invalid authentication response.');
       malformed.code = 'auth/broker-error';
+      malformed.status = response.status;
       throw malformed;
     }
     return payload.customToken;
+  }
+  function isBrokerUnavailableError(error) {
+    const status = Number(error && error.status);
+    return status === 404 || status === 502 || status === 503 || status === 504;
+  }
+  function normalizePasswordAuthError(error) {
+    const code = String((error && error.code) || '');
+    if (
+      code === 'auth/user-not-found' ||
+      code === 'auth/wrong-password' ||
+      code === 'auth/invalid-credential' ||
+      code === 'auth/invalid-login-credentials'
+    ) {
+      const invalid = new Error('Invalid registration number or password.');
+      invalid.code = 'auth/invalid-login-credentials';
+      return invalid;
+    }
+    return error;
   }
   async function signIn(regNo, password) {
     const reg = normalizeRegNo(regNo);
@@ -326,16 +348,32 @@
     const auth = firebase.auth();
     resolveFirebaseEnvironment();
 
-    const customToken = await postBrokerLogin(reg, password);
-    let credential;
+    let credential = null;
+    let customToken = null;
     try {
-      credential = await auth.signInWithCustomToken(customToken);
-    } catch (error) {
-      activeSession = null;
-      if (error && error.code === 'auth/network-request-failed') throw error;
-      const tokenErr = new Error('Invalid registration number or password.');
-      tokenErr.code = 'auth/invalid-login-credentials';
-      throw tokenErr;
+      customToken = await postBrokerLogin(reg, password);
+    } catch (brokerError) {
+      if (!isBrokerUnavailableError(brokerError) || typeof auth.signInWithEmailAndPassword !== 'function') {
+        throw brokerError;
+      }
+      try {
+        credential = await auth.signInWithEmailAndPassword(getEmailAlias(reg), password);
+      } catch (passwordError) {
+        activeSession = null;
+        throw normalizePasswordAuthError(passwordError);
+      }
+    }
+
+    if (!credential) {
+      try {
+        credential = await auth.signInWithCustomToken(customToken);
+      } catch (error) {
+        activeSession = null;
+        if (error && error.code === 'auth/network-request-failed') throw error;
+        const tokenErr = new Error('Invalid registration number or password.');
+        tokenErr.code = 'auth/invalid-login-credentials';
+        throw tokenErr;
+      }
     }
     try {
       const session = await getTrustedSession(credential.user, database);

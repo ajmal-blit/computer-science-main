@@ -5,10 +5,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const errorBox = document.getElementById('errorMessage');
   const regInput = document.getElementById('regInput');
   const passInput = document.getElementById('passInput');
+  const togglePassBtn = document.getElementById('togglePassBtn');
   const FAIL_KEY = 'cs_login_failures';
   const LOCK_KEY = 'cs_login_locked_until';
   const MAX_FAILS = 5;
   const LOCK_MS = 5 * 60 * 1000;
+
+  togglePassBtn?.addEventListener('click', () => {
+    if (!passInput) return;
+    const showing = passInput.type === 'text';
+    passInput.type = showing ? 'password' : 'text';
+    togglePassBtn.textContent = showing ? 'Show' : 'Hide';
+    togglePassBtn.setAttribute('aria-pressed', String(!showing));
+    togglePassBtn.setAttribute('aria-label', showing ? 'Show passcode' : 'Hide passcode');
+  });
 
   function showError(message) {
     if (!errorBox) return;
@@ -74,12 +84,20 @@ document.addEventListener('DOMContentLoaded', () => {
         showError('Too many failed attempts. Please wait a few minutes and try again.');
       } else if (error?.code === 'auth/invalid-login-credentials') {
         showError('Invalid Registration Number or Password.');
+      } else if (error?.code === 'auth/user-disabled') {
+        showError('This account has been disabled. Contact the department administrator.');
+      } else if (error?.code === 'auth/operation-not-allowed') {
+        showError('Sign-in service is unavailable: the department auth broker is not deployed (HTTP 404) and Email/Password sign-in is disabled. Contact the department administrator.');
+      } else if (error?.code === 'auth/unauthorized-domain') {
+        showError('This domain is not authorized in Firebase Authentication. Contact the department administrator.');
       } else if (error?.code === 'auth/user-mapping-missing') {
         showError('This account is not linked to a student portal profile. Contact the department administrator.');
       } else if (error?.code === 'PERMISSION_DENIED' || error?.code === 'database/permission-denied') {
         showError('Your authenticated account could not access its trusted portal mapping. Contact the department administrator.');
       } else if (error?.code === 'auth/network-request-failed') {
         showError('Connection failed. Check your internet connection and try again.');
+      } else if (String(error?.message || '').includes('Local Firebase is disabled')) {
+        showError('Local emulator environment is not selected. Open this page with ?firebaseEnv=emulator to sign in locally.');
       } else if (String(error?.message || '').includes('Firebase is disabled on this host')) {
         showError('Sign-in is unavailable on this domain. Contact the department administrator.');
       } else if (error?.status === 404) {

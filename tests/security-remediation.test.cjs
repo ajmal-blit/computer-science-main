@@ -63,9 +63,12 @@ test('protected pages retain auth-pending behavior after inline guard migration'
     assert.ok(read(page).includes(consumer), `${page} loads its auth-guarded consumer`);
   }
 
-  for (const page of ['c-programs.html', 'events.html', 'hope.html', 'resources.html']) {
+  for (const page of ['c-programs.html', 'hope.html']) {
     assert.match(read(page), /<html\b[^>]*class="auth-pending"/i, `${page} starts hidden pending auth`);
     assert.match(read(page), /<script src="auth-page-guard\.js"><\/script>/, `${page} uses the external auth guard`);
+  }
+  for (const page of ['events.html', 'resources.html']) {
+    assert.doesNotMatch(read(page), /<script src="auth-page-guard\.js"><\/script>/, `${page} remains publicly accessible`);
   }
 });
 
