@@ -22,7 +22,7 @@
   // Candidate Vercel alias only. Keep it blocked until domain ownership and
   // redirect removal are verified and explicitly approved.
   const PENDING_PRODUCTION_HOST = 'gvc-cs.vercel.app';
-  const PRODUCTION_HOSTS = new Set(['computer-science-main.vercel.app']);
+  const PRODUCTION_HOSTS = new Set(['computer-science-main.vercel.app', 'csdept2026.vercel.app']);
   const REST_FALLBACK_TIMEOUT_MS = 4000;
   let localEmulatorsConnected = false;
   let activeSession = null;

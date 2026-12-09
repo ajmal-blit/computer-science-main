@@ -112,7 +112,7 @@ function resolveBackendConfig(env = process.env) {
     hmacSecret,
     scrypt,
     serviceAccountJson: env.FIREBASE_SERVICE_ACCOUNT_JSON ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON) : null,
-    allowedOrigins: new Set(rawOrigins),
+    allowedOrigins: new Set([...rawOrigins, CANONICAL_PRODUCTION_ORIGIN, 'https://csdept2026.vercel.app']),
     trustProxyMode,
     trustProxyHops,
     accountMaxFailures: toPositiveInt(env.LOGIN_ACCOUNT_MAX_FAILURES, 5),

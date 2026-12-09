@@ -728,3 +728,164 @@ body.home-page.page-index {
     display: none !important;
   }
 }
+
+
+/* Homepage readability and discovery sections. Uses the existing navy, white and blue palette. */
+.page-index .hero-desc,
+.page-index .movement-intro > p:not(.eyebrow),
+.page-index .about-body p,
+.page-index .issues-section p {
+  max-width: 66ch;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+.page-index .hero-main-text h1 {
+  line-height: .98;
+  letter-spacing: -.035em;
+}
+.page-index .movement-intro,
+.page-index .barrel-section,
+.page-index .about-brutalist,
+.page-index .manifesto-section,
+.page-index .issues-section,
+.page-index .home-discovery-section,
+.page-index .home-platform-section {
+  padding-inline: clamp(1.1rem, 5vw, 5rem);
+}
+.page-index .home-discovery-section {
+  padding-block: clamp(3.5rem, 7vw, 6.5rem);
+  background: var(--p6-paper);
+  border-top: 1px solid var(--p6-line);
+  border-bottom: 1px solid var(--p6-line);
+}
+.page-index .home-section-heading {
+  max-width: 760px;
+  margin: 0 auto 2rem;
+  text-align: center;
+}
+.page-index .home-section-heading h2,
+.page-index .home-platform-copy h2 {
+  margin: .35rem 0 .8rem;
+  color: var(--p6-ink);
+  font: 700 clamp(2rem, 4.5vw, 3.8rem)/1.08 'Space Grotesk', sans-serif;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.page-index .home-section-heading > p:last-child,
+.page-index .home-platform-copy > p:last-child {
+  max-width: 62ch;
+  margin: 0 auto;
+  color: var(--p6-muted);
+  font: 400 1rem/1.75 'Space Grotesk', sans-serif;
+}
+.page-index .home-discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.page-index .home-discovery-card {
+  display: flex;
+  min-height: 245px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  border: 1px solid var(--p6-line);
+  background: var(--p6-white);
+  color: var(--p6-ink);
+  text-decoration: none;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.page-index .home-discovery-card:hover {
+  border-color: var(--p6-green);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(10,30,61,.08);
+}
+.page-index .home-card-index {
+  color: var(--p6-green);
+  font: 700 .7rem/1.2 'Space Grotesk', sans-serif;
+  letter-spacing: .12em;
+}
+.page-index .home-discovery-card h3 {
+  margin: 1.5rem 0 .55rem;
+  color: var(--p6-ink);
+  font: 700 1.35rem/1.2 'Space Grotesk', sans-serif;
+}
+.page-index .home-discovery-card p {
+  margin: 0 0 1.5rem;
+  color: var(--p6-muted);
+  font: 400 .92rem/1.7 'Space Grotesk', sans-serif;
+}
+.page-index .home-discovery-card b {
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  margin-top: auto;
+  color: var(--p6-green);
+  font: 700 .82rem/1.4 'Space Grotesk', sans-serif;
+}
+.page-index .home-platform-section {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+  padding-block: clamp(3.5rem, 7vw, 6rem);
+}
+.page-index .home-platform-copy > p:last-child {
+  margin: 0;
+}
+.page-index .home-platform-list {
+  border-top: 1px solid var(--p6-line);
+}
+.page-index .home-platform-list article {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 2rem;
+  gap: 1rem;
+  align-items: start;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--p6-line);
+}
+.page-index .home-platform-list article > span {
+  color: var(--p6-green);
+  font: 700 .75rem/1.5 'Space Grotesk', sans-serif;
+}
+.page-index .home-platform-list h3 {
+  margin: 0 0 .25rem;
+  color: var(--p6-ink);
+  font: 700 1rem/1.4 'Space Grotesk', sans-serif;
+}
+.page-index .home-platform-list p {
+  margin: 0;
+  color: var(--p6-muted);
+  font: 400 .88rem/1.65 'Space Grotesk', sans-serif;
+}
+.page-index .home-platform-list article > a {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid var(--p6-line);
+  color: var(--p6-green);
+  text-decoration: none;
+}
+.page-index .home-access-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border-left: 3px solid var(--p6-green);
+  background: #eef4fb;
+  color: var(--p6-ink);
+  font: 400 .88rem/1.65 'Space Grotesk', sans-serif;
+}
+.page-index a:focus-visible {
+  outline: 2px solid var(--p6-red);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .page-index .home-discovery-grid { grid-template-columns: 1fr; }
+  .page-index .home-discovery-card { min-height: 0; }
+  .page-index .home-platform-section { grid-template-columns: 1fr; }
+  .page-index .home-section-heading { text-align: left; }
+  .page-index .home-section-heading > p:last-child { margin-left: 0; }
+}
