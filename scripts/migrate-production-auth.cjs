@@ -155,6 +155,9 @@ async function main(argv = process.argv.slice(2), env = process.env) {
     if (existingMapping && !user) {
       fail('authUsers mapping exists but matching email Auth user is missing for ' + regNo + '. Resolve manually before migration.');
     }
+    if (user && user.disabled) {
+      fail('Firebase Auth account for ' + regNo + ' is disabled. Resolve it manually before migration.');
+    }
     if (user) {
       const userMapping = mappings[user.uid];
       if (userMapping && normalizeReg(userMapping.regNo) !== regNo) {
