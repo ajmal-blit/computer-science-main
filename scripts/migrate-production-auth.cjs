@@ -166,7 +166,7 @@ async function main(argv = process.argv.slice(2), env = process.env) {
     }
     const verifierKey = hmacKey(config.hmacSecret, 'auth-acct', regNo);
     const existingVerifier = existingAccounts[verifierKey];
-    if (existingVerifier && user && existingVerifier.uid && existingVerifier.uid !== user.uid) {
+    if (existingVerifier && existingVerifier.uid && (!user || existingVerifier.uid !== user.uid)) {
       fail('Existing scrypt verifier points to a different UID for ' + regNo + '. No changes were made.');
     }
     plan.push({ regNo, record, password, email, role, user, existingMapping });
