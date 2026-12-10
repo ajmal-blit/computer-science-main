@@ -6,6 +6,7 @@ const {
   hmacKey,
   resolveClientIp
 } = require('./crypto-utils.cjs');
+const { provisionCredentialVerifier } = require('./provision.cjs');
 const {
   reserveAttemptSlot,
   releasePendingSlot,
@@ -216,23 +217,59 @@ function createPortalHandlers({ config, rtdb, now = () => Date.now(), logEvent =
     let released = false;
     try {
       const credentialKey = hmacKey(config.hmacSecret, 'auth-acct', regNo);
-      const credentialRecord = isValidRegNo(regNo) && password.length >= 1 && password.length <= 128
+      let credentialRecord = isValidRegNo(regNo) && password.length >= 1 && password.length <= 128
         ? await rtdb.rtdbGet(`serverPrivate/authAccounts/${credentialKey}`)
         : null;
 
-      const passwordMatches = await verifyPasswordScrypt(password, credentialRecord, config.scrypt);
+      let passwordMatches = await verifyPasswordScrypt(password, credentialRecord, config.scrypt);
       let mapping = null;
       if (passwordMatches && credentialRecord && credentialRecord.uid && !credentialRecord.disabled) {
         mapping = await rtdb.rtdbGet(`authUsers/${credentialRecord.uid}`);
       }
-      const mappedReg = normalizeRegNo(mapping && mapping.regNo);
-      const mappedRole = String((mapping && mapping.role) || '').toLowerCase();
-      const mappingValid = Boolean(
+      let mappedReg = normalizeRegNo(mapping && mapping.regNo);
+      let mappedRole = String((mapping && mapping.role) || '').toLowerCase();
+      let mappingValid = Boolean(
         mapping &&
         isValidRegNo(mappedReg) &&
         mappedReg === regNo &&
         SUPPORTED_ROLES.has(mappedRole)
       );
+
+      // Compatibility with existing department accounts: older portal records
+      // keep the original password at globalStudentDB/<regNo>/password. If the
+      // newer scrypt verifier is absent or stale, validate it only on the
+      // server, resolve the trusted UID mapping, then migrate to scrypt.
+      if (!mappingValid && !(credentialRecord && credentialRecord.disabled) && isValidRegNo(regNo) && password.length >= 1 && password.length <= 128) {
+        const legacyRecord = await rtdb.rtdbGet(`globalStudentDB/${regNo}`);
+        const storedPassword = legacyRecord && legacyRecord.password;
+        const supplied = Buffer.from(password, 'utf8');
+        const stored = typeof storedPassword === 'string' ? Buffer.from(storedPassword, 'utf8') : Buffer.alloc(0);
+        const legacyPasswordMatches = stored.length > 0 &&
+          supplied.length === stored.length &&
+          crypto.timingSafeEqual(supplied, stored);
+
+        if (legacyPasswordMatches) {
+          const allMappings = (await rtdb.rtdbGet('authUsers')) || {};
+          const entry = Object.entries(allMappings).find(([, candidate]) =>
+            normalizeRegNo(candidate && candidate.regNo) === regNo
+          );
+          if (entry) {
+            const [legacyUid, legacyMapping] = entry;
+            const legacyRole = String((legacyMapping && legacyMapping.role) || '').toLowerCase();
+            if (SUPPORTED_ROLES.has(legacyRole)) {
+              mapping = legacyMapping;
+              mappedReg = normalizeRegNo(mapping.regNo);
+              mappedRole = legacyRole;
+              mappingValid = mappedReg === regNo;
+              if (mappingValid) {
+                await provisionCredentialVerifier({ config, rtdb, regNo, uid: legacyUid, password });
+                credentialRecord = { uid: legacyUid };
+                passwordMatches = true;
+              }
+            }
+          }
+        }
+      }
 
       if (!passwordMatches || !mappingValid) {
         const [acctState, netState] = await Promise.all([

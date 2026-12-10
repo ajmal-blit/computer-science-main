@@ -349,21 +349,30 @@
     resolveFirebaseEnvironment();
 
     let credential = null;
+    let customToken = null;
     try {
-      // Keep the original Firebase email/password login as the primary path.
-      // The portal's existing accounts use the registration-number email alias.
-      credential = await auth.signInWithEmailAndPassword(getEmailAlias(reg), password);
-    } catch (legacyError) {
-      // Older accounts may already have been migrated to the token broker.
-      // Use it only when direct Firebase password authentication cannot sign in.
-      if (legacyError && legacyError.code === 'auth/network-request-failed') throw legacyError;
+      customToken = await postBrokerLogin(reg, password);
+    } catch (brokerError) {
+      if (!isBrokerUnavailableError(brokerError) || typeof auth.signInWithEmailAndPassword !== 'function') {
+        throw brokerError;
+      }
       try {
-        const customToken = await postBrokerLogin(reg, password);
-        credential = await auth.signInWithCustomToken(customToken);
-      } catch (brokerError) {
+        credential = await auth.signInWithEmailAndPassword(getEmailAlias(reg), password);
+      } catch (passwordError) {
         activeSession = null;
-        if (brokerError && brokerError.code === 'auth/network-request-failed') throw brokerError;
-        throw normalizePasswordAuthError(legacyError);
+        throw normalizePasswordAuthError(passwordError);
+      }
+    }
+
+    if (!credential) {
+      try {
+        credential = await auth.signInWithCustomToken(customToken);
+      } catch (error) {
+        activeSession = null;
+        if (error && error.code === 'auth/network-request-failed') throw error;
+        const tokenErr = new Error('Invalid registration number or password.');
+        tokenErr.code = 'auth/invalid-login-credentials';
+        throw tokenErr;
       }
     }
     try {
