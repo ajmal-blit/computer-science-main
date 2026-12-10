@@ -25,7 +25,7 @@ const { hashPasswordScrypt, hmacKey } = require('../backend/crypto-utils.cjs');
 
 const PROJECT_ID = 'cs-database-42dd0';
 const DATABASE_URL = 'https://cs-database-42dd0-default-rtdb.asia-southeast1.firebasedatabase.app';
-const STUDENT_KEY_PATTERN = /^GVAZSCS\\d{3}$/;
+const STUDENT_KEY_PATTERN = /^GVAZSCS\d{3}$/;
 const ROLES = new Set(['student', 'teacher', 'admin']);
 
 function argsOf(argv) {
