@@ -83,7 +83,7 @@ test('service worker compiles and precaches only existing public static resource
     assert.ok(fs.existsSync(path.join(ROOT, url.slice(2))), `${url} exists`);
     assert.doesNotMatch(url, /dashboard|forum|login|student-data|security\.js|globalStudentDB|authUsers/i, `${url} is not a sensitive page/data resource`);
   }
-  assert.match(workerSource, /csdept-portal-cache-v12/);
+  assert.match(workerSource, /csdept-portal-cache-v13/);
 });
 
 test('service worker cleanup deletes only older caches owned by this app', async () => {
