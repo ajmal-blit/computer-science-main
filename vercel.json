@@ -109,11 +109,5 @@
         }
       ]
     }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "https://asia-southeast1-cs-database-42dd0.cloudfunctions.net/portalApi/api/:path*"
-    }
   ]
 }
