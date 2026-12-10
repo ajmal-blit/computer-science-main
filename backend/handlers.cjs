@@ -119,6 +119,19 @@ function applyCors(req, res, config) {
   return true;
 }
 
+function isAllowedHostHeader(req, config) {
+  if (!config.allowedHosts || config.allowedHosts.size === 0) return true;
+  const rawHost = String((req.headers && req.headers.host) || '').trim();
+  if (!rawHost || rawHost.includes('@') || rawHost.includes('/')) return false;
+  let parsed;
+  try {
+    parsed = new URL(`http://${rawHost}`);
+  } catch (_) {
+    return false;
+  }
+  return config.allowedHosts.has(parsed.hostname.toLowerCase());
+}
+
 function extractBearerToken(req) {
   const header = String((req.headers && req.headers.authorization) || '');
   const match = header.match(/^Bearer\s+([A-Za-z0-9._-]+)$/i);
@@ -469,6 +482,10 @@ function createPortalHandlers({ config, rtdb, now = () => Date.now(), logEvent =
   }
 
   async function routeRequest(req, res) {
+    if (!isAllowedHostHeader(req, config)) {
+      sendJson(res, 403, { error: { code: 'host/invalid-host', message: 'Host header is not allowed.' } });
+      return;
+    }
     if (!applyCors(req, res, config)) {
       sendJson(res, 403, { error: { code: 'cors/origin-denied', message: 'Origin is not allowed.' } });
       return;

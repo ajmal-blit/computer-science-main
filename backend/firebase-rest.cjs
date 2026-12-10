@@ -1,11 +1,60 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const {
+  PRODUCTION_PROJECT_ID,
+  STAGING_PROJECT_ID,
+  STAGING_DATABASE_URL,
+  loadServiceAccountFromEnv
+} = require('./config.cjs');
 
 const SECURE_TOKEN_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+const GOOGLE_OAUTH_HOSTS = new Set(['oauth2.googleapis.com', 'www.googleapis.com']);
+
+function resolveClientServiceAccount(config) {
+  if (config.serviceAccountJson && config.serviceAccountJson.private_key) {
+    if (
+      (config.mode === 'local-staging' || config.projectId === STAGING_PROJECT_ID) &&
+      config.serviceAccountJson.project_id === PRODUCTION_PROJECT_ID
+    ) {
+      throw Object.assign(new Error('Production service account credentials are strictly forbidden in staging.'), {
+        code: 'ERR_UNSAFE_FIREBASE_ENV'
+      });
+    }
+    return config.serviceAccountJson;
+  }
+  const credPath = String(config.credentialsPath || '').trim();
+  if (credPath) {
+    const loaded = loadServiceAccountFromEnv(
+      { GOOGLE_APPLICATION_CREDENTIALS: credPath },
+      config.projectId,
+      { forbidProduction: config.mode === 'local-staging' || config.projectId !== PRODUCTION_PROJECT_ID }
+    );
+    return loaded.serviceAccountJson;
+  }
+  return null;
+}
 
 function createFirebaseRestClient(config) {
+  if (config.mode === 'local-staging') {
+    if (config.projectId !== STAGING_PROJECT_ID || String(config.databaseUrl || '').includes(PRODUCTION_PROJECT_ID)) {
+      throw Object.assign(new Error(`Local staging client requires ${STAGING_PROJECT_ID}.`), { code: 'ERR_UNSAFE_FIREBASE_ENV' });
+    }
+    if (new URL(config.databaseUrl).origin !== STAGING_DATABASE_URL) {
+      throw Object.assign(new Error(`Local staging client requires ${STAGING_DATABASE_URL}.`), { code: 'ERR_UNSAFE_FIREBASE_ENV' });
+    }
+  }
+  const serviceAccountJson = resolveClientServiceAccount(config);
+  if (config.mode === 'local-staging' && (!serviceAccountJson || !serviceAccountJson.private_key)) {
+    throw Object.assign(
+      new Error(
+        `Staging service account credentials are required for ${STAGING_PROJECT_ID}. Set GOOGLE_APPLICATION_CREDENTIALS outside the repository.`
+      ),
+      { code: 'ERR_MISSING_STAGING_ADC' }
+    );
+  }
+
   let cachedCerts = null;
   let certsExpireAtMs = 0;
   let cachedAccessToken = null;
@@ -47,24 +96,31 @@ function createFirebaseRestClient(config) {
       return cachedAccessToken;
     }
 
-    if (config.serviceAccountJson && config.serviceAccountJson.private_key) {
+    if (serviceAccountJson && serviceAccountJson.private_key) {
+      const tokenUri = String(serviceAccountJson.token_uri || 'https://oauth2.googleapis.com/token').trim();
+      const parsedTokenUri = new URL(tokenUri);
+      if (parsedTokenUri.protocol !== 'https:' || !GOOGLE_OAUTH_HOSTS.has(parsedTokenUri.hostname.toLowerCase())) {
+        throw Object.assign(new Error('Service account token_uri must target a Google HTTPS OAuth endpoint.'), {
+          code: 'ERR_INVALID_STAGING_CREDENTIAL'
+        });
+      }
       const iat = Math.floor(nowMs / 1000);
       const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
       const payload = Buffer.from(JSON.stringify({
-        iss: config.serviceAccountJson.client_email,
+        iss: serviceAccountJson.client_email,
         scope: [
           'https://www.googleapis.com/auth/firebase.database',
           'https://www.googleapis.com/auth/userinfo.email',
           'https://www.googleapis.com/auth/identitytoolkit'
         ].join(' '),
-        aud: 'https://oauth2.googleapis.com/token',
+        aud: parsedTokenUri.href,
         iat,
         exp: iat + 3600
       })).toString('base64url');
       const signer = crypto.createSign('RSA-SHA256');
       signer.update(`${header}.${payload}`);
-      const assertion = `${header}.${payload}.${signer.sign(config.serviceAccountJson.private_key, 'base64url')}`;
-      const res = await fetch('https://oauth2.googleapis.com/token', {
+      const assertion = `${header}.${payload}.${signer.sign(serviceAccountJson.private_key, 'base64url')}`;
+      const res = await fetch(parsedTokenUri.href, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
@@ -77,6 +133,15 @@ function createFirebaseRestClient(config) {
       cachedAccessToken = body.access_token;
       accessTokenExpireAtMs = nowMs + (Number(body.expires_in) || 3600) * 1000;
       return cachedAccessToken;
+    }
+
+    if (config.mode === 'local-staging') {
+      throw Object.assign(
+        new Error(
+          `Staging service account credentials are required for ${STAGING_PROJECT_ID}. Set GOOGLE_APPLICATION_CREDENTIALS outside the repository.`
+        ),
+        { code: 'ERR_MISSING_STAGING_ADC' }
+      );
     }
 
     const metaRes = await fetch(
@@ -252,13 +317,20 @@ function createFirebaseRestClient(config) {
       return `${header}.${payload}.`;
     }
 
-    if (config.serviceAccountJson && config.serviceAccountJson.private_key) {
-      const issuer = config.serviceAccountJson.client_email;
+    if (serviceAccountJson && serviceAccountJson.private_key) {
+      const issuer = serviceAccountJson.client_email;
       const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
       const payload = Buffer.from(JSON.stringify({ iss: issuer, sub: issuer, ...bodyObj })).toString('base64url');
       const signer = crypto.createSign('RSA-SHA256');
       signer.update(`${header}.${payload}`);
-      return `${header}.${payload}.${signer.sign(config.serviceAccountJson.private_key, 'base64url')}`;
+      return `${header}.${payload}.${signer.sign(serviceAccountJson.private_key, 'base64url')}`;
+    }
+
+    if (config.mode === 'local-staging') {
+      throw Object.assign(
+        new Error(`Staging service account credentials are required for ${STAGING_PROJECT_ID} custom token signing.`),
+        { code: 'ERR_MISSING_STAGING_ADC' }
+      );
     }
 
     const emailRes = await fetch(
@@ -285,6 +357,62 @@ function createFirebaseRestClient(config) {
     return signed.signedJwt;
   }
 
+  async function identityToolkitAdminRequest(endpointSuffix, body) {
+    if (config.projectId === PRODUCTION_PROJECT_ID) {
+      throw new Error('Identity Toolkit Admin calls are forbidden against production project.');
+    }
+    const accessToken = await getAdminAccessToken();
+    const baseUrl = config.mode === 'emulator'
+      ? `http://${config.authHost}/identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}`
+      : `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}`;
+    const res = await fetch(`${baseUrl}${endpointSuffix}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(body || {})
+    });
+    const text = await res.text();
+    let parsed = null;
+    try { parsed = text ? JSON.parse(text) : null; } catch (_) {}
+    if (!res.ok) {
+      const msg = (parsed && parsed.error && parsed.error.message) || `HTTP ${res.status}`;
+      throw new Error(`Identity Toolkit Admin request failed: ${msg}`);
+    }
+    return parsed || {};
+  }
+
+  async function lookupAuthUserByEmail(email) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) return null;
+    const body = await identityToolkitAdminRequest('/accounts:lookup', { email: [cleanEmail] });
+    const user = body && Array.isArray(body.users) ? body.users[0] : null;
+    return user ? { uid: user.localId, email: user.email, disabled: Boolean(user.disabled) } : null;
+  }
+
+  async function createAuthUser({ email, password, displayName, disabled = false }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const payload = {
+      email: cleanEmail,
+      password: String(password || ''),
+      disabled: Boolean(disabled)
+    };
+    if (displayName) payload.displayName = String(displayName).slice(0, 100);
+    const body = await identityToolkitAdminRequest('/accounts', payload);
+    if (!body || !body.localId) {
+      throw new Error('Identity Toolkit Admin user creation did not return localId.');
+    }
+    return { uid: body.localId, email: body.email || cleanEmail };
+  }
+
+  async function deleteAuthUser(uid) {
+    const cleanUid = String(uid || '').trim();
+    if (!cleanUid) throw new Error('UID is required to delete Auth user.');
+    await identityToolkitAdminRequest('/accounts:delete', { localId: cleanUid });
+  }
+
   return {
     rtdbGet,
     rtdbPut,
@@ -292,7 +420,10 @@ function createFirebaseRestClient(config) {
     rtdbDelete,
     rtdbCasTransaction,
     verifyIdToken,
-    createCustomToken
+    createCustomToken,
+    lookupAuthUserByEmail,
+    createAuthUser,
+    deleteAuthUser
   };
 }
 

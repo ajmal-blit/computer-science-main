@@ -29,3 +29,6 @@ ui-debug.log
 
 # Isolated staging client build directory
 dist-staging/
+
+# Node dependencies (never commit installed packages)
+node_modules/

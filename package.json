@@ -4,5 +4,8 @@
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1"
+  },
+  "devDependencies": {
+    "firebase-admin": "^14.6.0"
   }
 }

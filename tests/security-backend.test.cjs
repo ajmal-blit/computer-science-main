@@ -997,3 +997,283 @@ test('Vercel /api proxy handles malformed OIDC, failed STS/IAM, expired/wrong-au
     }
   }
 });
+
+test('Local staging mode enforces grace-valley-cs-staging isolation, loopback binding, Admin ADC validation, and local staging server patching', async () => {
+  const vm = require('node:vm');
+  const { generateKeyPairSync } = require('node:crypto');
+  const ROOT_DIR = path.resolve(__dirname, '..');
+  const { inspectCredentialSource, createFirebaseAdminClient } = require('../backend/firebase-admin.cjs');
+  const {
+    resolveStagingWebConfig,
+    buildLocalStagingCsp,
+    patchSecurityForLocalStaging,
+    createLocalStagingHandler
+  } = require('../scripts/local-staging-dev-server.cjs');
+
+  const validEnv = {
+    LOCAL_STAGING_MODE: 'true',
+    FIREBASE_PROJECT_ID: 'grace-valley-cs-staging',
+    FIREBASE_DATABASE_URL: 'https://grace-valley-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app',
+    AUTH_RATE_LIMIT_HMAC_SECRET: 'staging-only-hmac-secret-at-least-32-bytes',
+    HOST: '127.0.0.1',
+    ALLOWED_CORS_ORIGINS: 'http://127.0.0.1:5500'
+  };
+
+  const cfg = resolveBackendConfig(validEnv);
+  assert.equal(cfg.mode, 'local-staging');
+  assert.equal(cfg.projectId, 'grace-valley-cs-staging');
+  assert.equal(cfg.databaseUrl, 'https://grace-valley-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app');
+  assert.equal(cfg.bindHost, '127.0.0.1');
+
+  assert.throws(() => resolveBackendConfig({ ...validEnv, FIREBASE_PROJECT_ID: 'cs-database-42dd0' }), /forbidden/i);
+  assert.throws(() => resolveBackendConfig({ ...validEnv, FIREBASE_DATABASE_URL: 'https://cs-database-42dd0-default-rtdb.asia-southeast1.firebasedatabase.app' }), /forbidden/i);
+  assert.throws(() => resolveBackendConfig({ ...validEnv, FIREBASE_PROJECT_ID: 'other-project' }), /grace-valley-cs-staging/);
+  assert.throws(() => resolveBackendConfig({ ...validEnv, HOST: '0.0.0.0' }), /127\.0\.0\.1/);
+  assert.throws(() => resolveBackendConfig({ ...validEnv, ALLOWED_CORS_ORIGINS: 'https://csdept2026.vercel.app' }), /exact http:\/\/127\.0\.0\.1/);
+  assert.throws(() => resolveBackendConfig({ ...validEnv, FIREBASE_EMULATOR_MODE: 'true' }), /cannot both/);
+
+  assert.throws(() => inspectCredentialSource(cfg, { APPDATA: path.join(os.tmpdir(), 'missing-adc-dir') }), /missing/i);
+
+  const tmpCredDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gvc-staging-cred-'));
+  try {
+    const prodCredFile = path.join(tmpCredDir, 'prod-sa.json');
+    fs.writeFileSync(prodCredFile, JSON.stringify({ type: 'service_account', project_id: 'cs-database-42dd0' }));
+    assert.throws(() => inspectCredentialSource({ ...cfg, credentialsPath: prodCredFile }, {}), /forbidden/i);
+
+    const insideRepoCred = path.join(ROOT_DIR, 'temp-sa-forbidden-test.json');
+    fs.writeFileSync(insideRepoCred, JSON.stringify({ type: 'service_account', project_id: 'grace-valley-cs-staging' }));
+    try {
+      assert.throws(() => inspectCredentialSource({ ...cfg, credentialsPath: insideRepoCred }, {}), /outside the repository/);
+    } finally {
+      fs.unlinkSync(insideRepoCred);
+    }
+
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const stagingCredFile = path.join(tmpCredDir, 'staging-sa.json');
+    fs.writeFileSync(stagingCredFile, JSON.stringify({
+      type: 'service_account',
+      project_id: 'grace-valley-cs-staging',
+      client_email: 'staging-broker@grace-valley-cs-staging.iam.gserviceaccount.com',
+      private_key: privateKey.export({ type: 'pkcs8', format: 'pem' })
+    }));
+    const inspected = inspectCredentialSource({ ...cfg, credentialsPath: stagingCredFile }, {});
+    assert.equal(inspected.kind, 'file-cert');
+
+    const adminClient = createFirebaseAdminClient({ ...cfg, credentialsPath: stagingCredFile });
+    assert.equal(adminClient.credentialKind, 'file-cert');
+    const signedCustom = await adminClient.createCustomToken('synth-admin-uid');
+    assert.equal(signedCustom.split('.').length, 3);
+    await adminClient.close();
+  } finally {
+    fs.rmSync(tmpCredDir, { recursive: true, force: true });
+  }
+
+  // Test local-staging dev server patching and static blocks without modifying root files.
+  const webConfig = resolveStagingWebConfig({});
+  assert.equal(webConfig.projectId, 'grace-valley-cs-staging');
+  const patchedSec = patchSecurityForLocalStaging(fs.readFileSync(path.join(ROOT_DIR, 'security.js'), 'utf8'), webConfig);
+  assert.doesNotThrow(() => new vm.Script(patchedSec));
+  assert.ok(patchedSec.includes('grace-valley-cs-staging'));
+  assert.ok(!patchedSec.includes('cs-database-42dd0'));
+
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf8'));
+  const stagingCsp = buildLocalStagingCsp(vercelJson, { port: 5500, host: '127.0.0.1' });
+  assert.ok(stagingCsp.includes('https://grace-valley-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app'));
+  assert.ok(!stagingCsp.includes('cs-database-42dd0'));
+
+  const rtdbMock = createInMemoryRtdb();
+  const createdAuthUsers = [];
+  const deletedAuthUsers = [];
+  rtdbMock.createAuthUser = async (props) => {
+    const uid = `staging-uid-${createdAuthUsers.length + 1}`;
+    createdAuthUsers.push({ uid, ...props });
+    return { uid };
+  };
+  rtdbMock.deleteAuthUser = async (uid) => { deletedAuthUsers.push(uid); };
+
+  const seeded = await provisionSyntheticStagingAccounts({ env: validEnv, rtdb: rtdbMock });
+  assert.deepEqual(Object.keys(seeded.credentials).sort(), ['GVAZSCS995', 'GVAZSCS997', 'GVAZSCS998']);
+  assert.equal(createdAuthUsers.length, 3);
+  assert.equal(createdAuthUsers[0].email.endsWith('@grace-valley-cs-staging.firebaseapp.com'), true);
+
+  const mockApp = createPortalHandlers({ config: cfg, rtdb: rtdbMock });
+  assert.throws(() => createLocalStagingHandler({ host: '0.0.0.0', backendOverride: mockApp }), /127\.0\.0\.1/);
+  const { handleRequest } = createLocalStagingHandler({ port: 5500, host: '127.0.0.1', backendOverride: mockApp });
+  const dispatch = (reqPath, headers = { host: '127.0.0.1:5500' }) => new Promise((resolve) => {
+    const chunks = [];
+    const req = Readable.from([]);
+    req.method = 'GET';
+    req.url = reqPath;
+    req.headers = headers;
+    const res = {
+      statusCode: 200,
+      headers: {},
+      writeHead(code, hdrs = {}) { this.statusCode = code; Object.assign(this.headers, hdrs); },
+      setHeader(k, v) { this.headers[k.toLowerCase()] = v; },
+      end(data) {
+        if (data) chunks.push(Buffer.isBuffer(data) ? data : Buffer.from(String(data)));
+        resolve({ status: this.statusCode, headers: this.headers, body: Buffer.concat(chunks).toString('utf8') });
+      }
+    };
+    handleRequest(req, res);
+  });
+
+  try {
+    const healthRes = await dispatch('/api/health');
+    assert.equal(healthRes.status, 200);
+    assert.equal(JSON.parse(healthRes.body).mode, 'local-staging');
+
+    const badHostApi = await dispatch('/api/health', { host: 'evil.example' });
+    assert.equal(badHostApi.status, 403);
+    assert.equal(JSON.parse(badHostApi.body).error.code, 'host/invalid-host');
+
+    const badHostStatic = await dispatch('/security.js', { host: 'localhost:5500' });
+    assert.equal(badHostStatic.status, 403);
+
+    const secRes = await dispatch('/security.js');
+    assert.equal(secRes.status, 200);
+    assert.ok(secRes.body.includes('grace-valley-cs-staging'));
+    assert.ok(!secRes.body.includes('cs-database-42dd0'));
+
+    const blockedBackendRes = await dispatch('/backend/config.cjs');
+    assert.equal(blockedBackendRes.status, 404);
+  } finally {
+    const cleaned = await cleanupSyntheticStagingAccounts({ env: validEnv, rtdb: rtdbMock });
+    assert.equal(cleaned.deleted, 3);
+    assert.equal(deletedAuthUsers.length, 3);
+  }
+});
+
+test('REST client GOOGLE_APPLICATION_CREDENTIALS loader, Identity Toolkit REST Auth helpers, and selective staging cleanup', async () => {
+  const { generateKeyPairSync } = require('node:crypto');
+  const { createFirebaseRestClient } = require('../backend/firebase-rest.cjs');
+  const origFetch = global.fetch;
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gvc-rest-cred-'));
+  try {
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const saPath = path.join(tmpDir, 'staging-service-account.json');
+    fs.writeFileSync(saPath, JSON.stringify({
+      type: 'service_account',
+      project_id: 'grace-valley-cs-staging',
+      client_email: 'staging-local@grace-valley-cs-staging.iam.gserviceaccount.com',
+      private_key: privateKey.export({ type: 'pkcs8', format: 'pem' })
+    }));
+
+    const cfgWithSa = resolveBackendConfig({
+      LOCAL_STAGING_MODE: 'true',
+      FIREBASE_PROJECT_ID: 'grace-valley-cs-staging',
+      FIREBASE_DATABASE_URL: 'https://grace-valley-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app',
+      AUTH_RATE_LIMIT_HMAC_SECRET: 'staging-only-hmac-secret-at-least-32-bytes',
+      GOOGLE_APPLICATION_CREDENTIALS: saPath
+    });
+    assert.equal(cfgWithSa.credentialsPath, path.resolve(saPath));
+    assert.equal(cfgWithSa.serviceAccountJson.project_id, 'grace-valley-cs-staging');
+
+    // Non-service-account JSON rejected cleanly.
+    const nonSaPath = path.join(tmpDir, 'adc-user.json');
+    fs.writeFileSync(nonSaPath, JSON.stringify({ type: 'authorized_user', client_id: 'x' }));
+    assert.throws(() => resolveBackendConfig({
+      LOCAL_STAGING_MODE: 'true',
+      FIREBASE_PROJECT_ID: 'grace-valley-cs-staging',
+      FIREBASE_DATABASE_URL: 'https://grace-valley-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app',
+      AUTH_RATE_LIMIT_HMAC_SECRET: 'staging-only-hmac-secret-at-least-32-bytes',
+      GOOGLE_APPLICATION_CREDENTIALS: nonSaPath
+    }), /service_account/);
+
+    // Missing credentials in local-staging fail closed inside createFirebaseRestClient.
+    const cfgNoCred = resolveBackendConfig({
+      LOCAL_STAGING_MODE: 'true',
+      FIREBASE_PROJECT_ID: 'grace-valley-cs-staging',
+      FIREBASE_DATABASE_URL: 'https://grace-valley-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app',
+      AUTH_RATE_LIMIT_HMAC_SECRET: 'staging-only-hmac-secret-at-least-32-bytes'
+    });
+    assert.throws(() => createFirebaseRestClient(cfgNoCred), /Staging service account credentials are required/);
+
+    const restClient = createFirebaseRestClient(cfgWithSa);
+    const idToolkitCalls = [];
+    global.fetch = async (target, init) => {
+      const url = String(target);
+      idToolkitCalls.push({ url, init });
+      if (url === 'https://oauth2.googleapis.com/token') {
+        return new Response(JSON.stringify({ access_token: 'oauth-admin-access-token', expires_in: 3600 }), { status: 200 });
+      }
+      if (url.endsWith('/accounts:lookup')) {
+        return new Response(JSON.stringify({ users: [] }), { status: 200 });
+      }
+      if (url.endsWith('/accounts')) {
+        assert.equal(init.headers.Authorization, 'Bearer oauth-admin-access-token');
+        assert.equal(url.includes('key='), false, 'Identity Toolkit Admin REST must never pass Web API keys');
+        return new Response(JSON.stringify({ localId: 'rest-created-uid', email: JSON.parse(init.body).email }), { status: 200 });
+      }
+      if (url.endsWith('/accounts:delete')) {
+        assert.equal(init.headers.Authorization, 'Bearer oauth-admin-access-token');
+        return new Response(JSON.stringify({}), { status: 200 });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    };
+
+    const existing = await restClient.lookupAuthUserByEmail('gvazscs998@grace-valley-cs-staging.firebaseapp.com');
+    assert.equal(existing, null);
+    const created = await restClient.createAuthUser({
+      email: 'gvazscs998@grace-valley-cs-staging.firebaseapp.com',
+      password: 'Synth-Password-123!',
+      displayName: 'Synthetic Staging Student'
+    });
+    assert.equal(created.uid, 'rest-created-uid');
+    await restClient.deleteAuthUser('rest-created-uid');
+    assert.equal(idToolkitCalls.length, 4);
+
+    // Partial failure rollback & selective cleanup preserve non-fixture accounts.
+    const dbState = {
+      authUsers: {
+        'non-fixture-uid': { regNo: 'GVAZSCS001', name: 'Protected Staging User', role: 'student' }
+      },
+      globalStudentDB: {
+        GVAZSCS001: { name: 'Protected Staging User', role: 'student' }
+      },
+      serverPrivate: { authAccounts: {} }
+    };
+    const deletedLog = [];
+    const partialRtdb = {
+      async rtdbGet(p) {
+        const parts = p.split('/').filter(Boolean);
+        let cur = dbState;
+        for (const part of parts) cur = cur ? cur[part] : undefined;
+        return cur === undefined ? null : cur;
+      },
+      async rtdbPut(p, v) {
+        if (p === 'globalStudentDB/GVAZSCS995') throw new Error('Simulated partial RTDB failure');
+        const parts = p.split('/').filter(Boolean);
+        let cur = dbState;
+        for (let i = 0; i < parts.length - 1; i += 1) cur = cur[parts[i]] ||= {};
+        cur[parts[parts.length - 1]] = v;
+      },
+      async rtdbDelete(p) {
+        deletedLog.push(p);
+        const parts = p.split('/').filter(Boolean);
+        let cur = dbState;
+        for (let i = 0; i < parts.length - 1; i += 1) cur = cur ? cur[parts[i]] : undefined;
+        if (cur) delete cur[parts[parts.length - 1]];
+      },
+      async lookupAuthUserByEmail() { return null; },
+      async createAuthUser(props) { return { uid: `uid-${props.email.split('@')[0]}` }; },
+      async deleteAuthUser(uid) { deletedLog.push(`auth:${uid}`); }
+    };
+    await assert.rejects(() => provisionSyntheticStagingAccounts({ env: cfgWithSa ? {
+      LOCAL_STAGING_MODE: 'true',
+      FIREBASE_PROJECT_ID: 'grace-valley-cs-staging',
+      FIREBASE_DATABASE_URL: 'https://grace-valley-cs-staging-default-rtdb.asia-southeast1.firebasedatabase.app',
+      AUTH_RATE_LIMIT_HMAC_SECRET: 'staging-only-hmac-secret-at-least-32-bytes',
+      GOOGLE_APPLICATION_CREDENTIALS: saPath
+    } : {}, rtdb: partialRtdb }), /Simulated partial RTDB failure/);
+
+    assert.equal(Boolean(dbState.authUsers['non-fixture-uid']), true, 'non-fixture authUsers entry must remain intact');
+    assert.equal(Boolean(dbState.globalStudentDB.GVAZSCS001), true, 'non-fixture globalStudentDB entry must remain intact');
+    assert.equal(Object.keys(dbState.authUsers).length, 1, 'partial failure must roll back all created synthetic authUsers');
+    assert.ok(deletedLog.includes('auth:uid-gvazscs998'), 'partial failure must delete rolled-back synthetic Auth UID');
+  } finally {
+    global.fetch = origFetch;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
