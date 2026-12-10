@@ -1,6 +1,6 @@
 # Production Firebase Auth migration
 
-This utility is separate from the emulator-only migration scripts. It is restricted to the approved production project `cs-database-42dd0` and the explicit allowlist `ADMIN`, `GVAZSCS001` through `GVAZSCS010`.
+This utility is separate from the emulator-only migration scripts. It is restricted to the approved production project `cs-database-42dd0`. It discovers every child key under `globalStudentDB` matching the site's student registration format `GVAZSCS` followed by three digits, and includes `ADMIN` if that record exists. Unknown root-level keys stop the run for manual review rather than being silently skipped.
 
 It creates missing Firebase Authentication email/password users using the existing registration aliases, creates trusted `authUsers/{uid}` mappings, and writes the same scrypt verifier format used by the production login broker. It does not modify student records or remove legacy password fields.
 
@@ -31,7 +31,7 @@ It creates missing Firebase Authentication email/password users using the existi
    node scripts/migrate-production-auth.cjs
    ```
 
-   It must inspect exactly 11 records and report the expected aliases and roles. It stops before writes if any target record, password, mapping, or existing verifier is missing or inconsistent. Resolve any reported conflict before continuing.
+   It must list every discovered student registration key (plus `ADMIN` if present) and report the expected aliases and roles. The record count is determined from the live `globalStudentDB` node, not a hard-coded list. It stops before writes if an unexpected root-level key appears or any target record, password, mapping, or existing verifier is inconsistent. Resolve any reported conflict before continuing.
 
 ## Apply
 
@@ -44,11 +44,11 @@ node scripts/migrate-production-auth.cjs --apply --confirm-production-project=cs
 
 The script creates a new local backup before the first Firebase write. That backup includes the student database and therefore contains private student data and legacy plaintext passwords. Keep it encrypted/offline, restrict access, and never upload it to GitHub, Vercel, or this chat. The script refuses to overwrite an existing backup file.
 
-The operation is idempotent for already-correct Auth users and mappings. It preflights all allowlisted records before writing, but a network/API failure during the apply phase can leave a partially completed migration; rerunning after reviewing the resulting Auth users and mappings is safe for completed records.
+The operation is idempotent for already-correct Auth users and mappings. It preflights every discovered student record before writing, but a network/API failure during the apply phase can leave a partially completed migration; rerunning after reviewing the resulting Auth users and mappings is safe for completed records.
 
 ## After migration
 
-1. Test `ADMIN` and each student registration number through the deployed portal.
+1. Test `ADMIN` (if present) and every discovered student registration number through the deployed portal.
 2. Confirm each successful login resolves the expected role and student record.
 3. Keep the legacy password fields until all accounts have been verified and a separate cleanup is approved.
 4. Do not loosen Realtime Database rules to make login work. Review and secure the currently public rules as a separate change.
