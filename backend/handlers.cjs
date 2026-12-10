@@ -239,7 +239,7 @@ function createPortalHandlers({ config, rtdb, now = () => Date.now(), logEvent =
       // keep the original password at globalStudentDB/<regNo>/password. If the
       // newer scrypt verifier is absent or stale, validate it only on the
       // server, resolve the trusted UID mapping, then migrate to scrypt.
-      if (!mappingValid && isValidRegNo(regNo) && password.length >= 1 && password.length <= 128) {
+      if (!mappingValid && !(credentialRecord && credentialRecord.disabled) && isValidRegNo(regNo) && password.length >= 1 && password.length <= 128) {
         const legacyRecord = await rtdb.rtdbGet(`globalStudentDB/${regNo}`);
         const storedPassword = legacyRecord && legacyRecord.password;
         const supplied = Buffer.from(password, 'utf8');
