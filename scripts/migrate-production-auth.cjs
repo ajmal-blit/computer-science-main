@@ -160,6 +160,9 @@ async function main(argv = process.argv.slice(2), env = process.env) {
       if (userMapping && normalizeReg(userMapping.regNo) !== regNo) {
         fail('Firebase UID for ' + regNo + ' is already mapped to a different registration number.');
       }
+      if (userMapping && String(userMapping.role || '').trim().toLowerCase() !== role) {
+        fail('Existing role mapping conflicts with the expected role for ' + regNo + '.');
+      }
     }
     plan.push({ regNo, record, password, email, role, user, existingMapping });
   }
