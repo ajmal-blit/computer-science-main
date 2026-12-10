@@ -25,7 +25,7 @@ const { hashPasswordScrypt, hmacKey } = require('../backend/crypto-utils.cjs');
 
 const PROJECT_ID = 'cs-database-42dd0';
 const DATABASE_URL = 'https://cs-database-42dd0-default-rtdb.asia-southeast1.firebasedatabase.app';
-const TARGETS = ['ADMIN', ...Array.from({ length: 10 }, (_, i) => 'GVAZSCS' + String(i + 1).padStart(3, '0'))];
+const STUDENT_KEY_PATTERN = /^GVAZSCS\\d{3}$/;
 const ROLES = new Set(['student', 'teacher', 'admin']);
 
 function argsOf(argv) {
@@ -133,8 +133,20 @@ async function main(argv = process.argv.slice(2), env = process.env) {
     regToMapping.set(regNo, { uid, mapping });
   }
 
+  const discoveredKeys = Object.keys(records).map(normalizeReg).filter(Boolean);
+  const unexpectedKeys = discoveredKeys.filter((key) => key !== 'ADMIN' && !STUDENT_KEY_PATTERN.test(key));
+  if (unexpectedKeys.length) {
+    fail('Unexpected keys under globalStudentDB: ' + unexpectedKeys.join(', ') + '. Review them before migration so no student record is silently skipped.');
+  }
+  const studentKeys = discoveredKeys.filter((key) => STUDENT_KEY_PATTERN.test(key)).sort();
+  if (!studentKeys.length) fail('No student registration records were found under globalStudentDB.');
+  if (discoveredKeys.includes('ADMIN') && (!records.ADMIN || typeof records.ADMIN !== 'object' || Array.isArray(records.ADMIN))) {
+    fail('globalStudentDB/ADMIN exists but is not a valid account record.');
+  }
+  const targets = [...(discoveredKeys.includes('ADMIN') ? ['ADMIN'] : []), ...studentKeys];
+
   const plan = [];
-  for (const regNo of TARGETS) {
+  for (const regNo of targets) {
     const record = records[regNo];
     if (!record || typeof record !== 'object' || Array.isArray(record)) {
       fail('Missing or invalid globalStudentDB/' + regNo + '. No changes were made.');
@@ -176,8 +188,8 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   }
 
   console.log('Production project: ' + PROJECT_ID);
-  console.log('Allowlisted records inspected: ' + plan.length);
-  console.log('Targets: ' + TARGETS.join(', '));
+  console.log('Records discovered under globalStudentDB: ' + plan.length);
+  console.log('Targets: ' + targets.join(', '));
   console.log('No legacy password fields will be removed.');
   for (const item of plan) {
     console.log(item.regNo + ': ' + (item.user ? 'Auth user exists' : 'Auth user will be created') +
