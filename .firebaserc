@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-cs-dept-local"
+    "default": "demo-cs-dept-local",
+    "production": "cs-database-42dd0"
   }
 }
