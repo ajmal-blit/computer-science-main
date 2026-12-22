@@ -72,7 +72,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   ]));
   nav.appendChild(makeMenu('Explore', 'exploreMenu', [
     ['Learning Resources', 'resources.html'],
-    ['Events & Activities', 'events.html']
+    ['Events & Activities', 'events.html'],
+    ['Python Basics Workbench', 'python-programs.html'],
+    ['DBMS Workbench', 'dbms-workbench.html'],
+    ['Computer Networks Workbench', 'network-workbench.html']
   ]));
   const portalItems = [
     ['Student Insights', 'insights.html'],
