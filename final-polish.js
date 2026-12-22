@@ -95,6 +95,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 3600);
   });
 
+  // Defer the two large event videos until they are close to the viewport.
+  // Their source URLs stay out of the initial request queue on page load.
+  const lazyEventVideos = document.querySelectorAll('video[data-lazy-video]');
+  const loadEventVideo = (video) => {
+    video.querySelectorAll('source[data-src]').forEach((source) => {
+      source.src = source.dataset.src;
+      delete source.dataset.src;
+    });
+    video.removeAttribute('data-lazy-video');
+    video.load();
+    if (video.autoplay && typeof video.play === 'function') {
+      const playback = video.play();
+      if (playback && typeof playback.catch === 'function') playback.catch(() => {});
+    }
+  };
+  if ('IntersectionObserver' in window) {
+    const videoObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        loadEventVideo(entry.target);
+        observer.unobserve(entry.target);
+      });
+    }, { rootMargin: '320px 0px' });
+    lazyEventVideos.forEach((video) => videoObserver.observe(video));
+  } else {
+    lazyEventVideos.forEach(loadEventVideo);
+  }
+
   // Gallery lightbox on Events page
   const closeLightbox = () => {
     const box = document.getElementById('imageLightbox');

@@ -44,6 +44,9 @@ test('CSP script sources match external scripts, permit only exact RTDB fallback
     assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i, `${file} has no inline script`);
     assert.doesNotMatch(html, /\son[a-z]+\s*=/i, `${file} has no inline event handler`);
     for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
+      if (/firebasejs|security\.js|auth-page-guard\.js/.test(match[1])) {
+        assert.match(match[0], /\bdefer\b/, `${file} defers its authentication bootstrap`);
+      }
       if (/^https?:\/\//i.test(match[1])) externalHosts.add(new URL(match[1]).origin);
     }
   }
@@ -65,7 +68,7 @@ test('protected pages retain auth-pending behavior after inline guard migration'
 
   for (const page of ['c-programs.html', 'hope.html']) {
     assert.match(read(page), /<html\b[^>]*class="auth-pending"/i, `${page} starts hidden pending auth`);
-    assert.match(read(page), /<script src="auth-page-guard\.js"><\/script>/, `${page} uses the external auth guard`);
+    assert.match(read(page), /<script defer src="auth-page-guard\.js"><\/script>/, `${page} uses the external auth guard`);
   }
   for (const page of ['events.html', 'resources.html']) {
     assert.doesNotMatch(read(page), /<script src="auth-page-guard\.js"><\/script>/, `${page} remains publicly accessible`);
