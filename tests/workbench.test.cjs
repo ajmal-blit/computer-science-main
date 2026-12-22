@@ -40,6 +40,14 @@ test('resource downloads are marked Coming soon and workbenches have separate pa
   assert.match(read('download.html'), /Coming soon/);
 });
 
+test('new workbench pages declare their document titles inside the head', () => {
+  for (const page of ['python-programs.html', 'dbms-workbench.html', 'network-workbench.html']) {
+    const html = read(page);
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.match(head, /<title>[^<]+<\/title>/, page + ' has a title in the document head');
+  }
+});
+
 test('Python examples include source, sample output, and safe prime handling', () => {
   const python = read('python-programs.html');
   assert.match(python, /10 BEGINNER EXERCISES/);
