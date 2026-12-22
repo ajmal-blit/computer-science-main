@@ -1,5 +1,5 @@
-/* CS Department Portal Service Worker v1.3 */
-const CACHE_NAME = 'csdept-portal-cache-v13';
+/* CS Department Portal Service Worker v1.4 */
+const CACHE_NAME = 'csdept-portal-cache-v14';
 const CACHE_PREFIX = 'csdept-portal-';
 const OFFLINE_URL = './offline.html';
 
@@ -10,6 +10,10 @@ const SAFE_PRECACHE = [
   './style.css',
   './phase4.css',
   './phase6.css',
+  './my-card-upgrade.css',
+  './workbench.css',
+  './workbench.js',
+  './home-stats.js',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
