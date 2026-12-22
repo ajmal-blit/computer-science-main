@@ -31,7 +31,7 @@ module.exports = async function handler(req, res) {
   // Reject unknown paths and methods before initializing Firebase. This keeps
   // the public proxy surface narrow even when backend configuration is absent.
   if (req.method !== 'OPTIONS') {
-    const pathname = new URL(req.url || '/', 'http://localhost').pathname.replace(/\\/+$/, '') || '/';
+    const pathname = new URL(req.url || '/', 'http://localhost').pathname.replace(/\/+$/, '') || '/';
     const methods = ROUTE_METHODS.get(pathname);
     if (!methods) {
       sendRouteError(res, 404, 'not-found', 'Endpoint not found.');
