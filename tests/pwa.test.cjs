@@ -83,7 +83,7 @@ test('service worker compiles and precaches only existing public static resource
     assert.ok(fs.existsSync(path.join(ROOT, url.slice(2))), `${url} exists`);
     assert.doesNotMatch(url, /dashboard|forum|login|student-data|security\.js|globalStudentDB|authUsers/i, `${url} is not a sensitive page/data resource`);
   }
-  assert.match(workerSource, /csdept-portal-cache-v13/);
+  assert.match(workerSource, /csdept-portal-cache-v14/);
 });
 
 test('service worker cleanup deletes only older caches owned by this app', async () => {
@@ -179,9 +179,10 @@ test('application HTML pages have mobile viewport and manifest metadata', () => 
   assert.match(nav, /aria-controls/);
 });
 
-test('download page has no APK link or unsupported offline claims; APK artifact remains untouched', () => {
+test('download page offers no unverified APK link or unsupported offline claims; APK artifact remains untouched', () => {
   const download = read('download.html');
-  assert.doesNotMatch(download, /\.apk|Android APK|malware-free|Works completely offline|Offline Syllabus/i);
+  assert.doesNotMatch(download, /href=["'][^"']+\.apk|malware-free|Works completely offline|Offline Syllabus/i);
+  assert.match(download, /Android APK[\s\S]*Coming soon/i);
   assert.match(download, /Add the website to your home screen/i);
   assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'csdept-portal.apk')));
 });

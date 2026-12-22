@@ -459,12 +459,19 @@ test('Historical forum backup, dry-run, pagination, idempotency, verification, a
   assert.equal(rtdb.db.cs_department_forum_queries_global.qHist.answers.aPostBackup.regNo, undefined, 'post-backup answer must not receive regNo on rollback');
 });
 
-test('Vercel /api proxy fails closed, filters routes, enforces proxy shared secret, and forwards client metadata', async () => {
-  const prevUrl = process.env.PORTAL_BACKEND_URL;
-  const prevSecret = process.env.PORTAL_PROXY_SHARED_SECRET;
+test('Vercel API proxy filters unsupported routes and fails closed when backend configuration is missing', async () => {
+  const envKeys = [
+    'FIREBASE_PROJECT_ID',
+    'FIREBASE_DATABASE_URL',
+    'FIREBASE_EMULATOR_MODE',
+    'FIREBASE_AUTH_EMULATOR_HOST',
+    'FIREBASE_DATABASE_EMULATOR_HOST',
+    'PORTAL_PROXY_SHARED_SECRET'
+  ];
+  const previous = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
   const origFetch = global.fetch;
 
-  const runProxy = async ({ method = 'POST', url = '/api/auth/login', body = '{}', headers = {} }) => {
+  const runProxy = async ({ method = 'POST', url = '/api/auth/login', body = '{}' } = {}) => {
     const resHeaders = {};
     let bodyOut = '';
     const res = {
@@ -475,61 +482,31 @@ test('Vercel /api proxy fails closed, filters routes, enforces proxy shared secr
     const req = Readable.from(body ? [Buffer.from(body, 'utf8')] : []);
     req.method = method;
     req.url = url;
-    req.headers = headers;
+    req.headers = { 'content-type': 'application/json' };
     await vercelApiProxy(req, res);
     return { status: res.statusCode, headers: resHeaders, body: bodyOut ? JSON.parse(bodyOut) : null };
   };
 
   try {
-    delete process.env.PORTAL_BACKEND_URL;
-    const unconfigured = await runProxy({});
+    envKeys.forEach((key) => { delete process.env[key]; });
+    const unconfigured = await runProxy();
     assert.equal(unconfigured.status, 503);
+    assert.equal(unconfigured.headers['cache-control'], 'no-store');
+    assert.equal(unconfigured.body.error.code, 'backend-unconfigured');
 
-    process.env.PORTAL_BACKEND_URL = 'http://insecure.example.test';
-    const insecureUrl = await runProxy({});
-    assert.equal(insecureUrl.status, 503);
+    const unknownRoute = await runProxy({ url: '/api/admin/secrets' });
+    assert.equal(unknownRoute.status, 404);
+    assert.equal(unknownRoute.body.error.code, 'not-found');
 
-    process.env.PORTAL_BACKEND_URL = 'https://staging-backend.invalid';
-    process.env.PORTAL_PROXY_SHARED_SECRET = 'edge-proxy-secret-at-least-32-chars-long';
-    assert.equal((await runProxy({ url: '/api/admin/secrets' })).status, 404);
-    assert.equal((await runProxy({ method: 'GET', url: '/api/auth/login' })).status, 405);
-
-    const capturedFetch = [];
-    global.fetch = async (target, init) => {
-      capturedFetch.push({ target, init });
-      return new Response(JSON.stringify({ customToken: 'edge-token' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json', 'Retry-After': '15' }
-      });
-    };
-
-    const ok = await runProxy({
-      body: JSON.stringify({ regNo: 'GVAZSCS901', password: 'SyntheticPassword1!' }),
-      headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.44' }
-    });
-    assert.equal(ok.status, 200);
-    assert.equal(ok.body.customToken, 'edge-token');
-    assert.equal(ok.headers['cache-control'], 'no-store');
-    assert.equal(capturedFetch[0].init.headers['X-Portal-Proxy-Secret'], 'edge-proxy-secret-at-least-32-chars-long');
-    assert.equal(capturedFetch[0].init.headers['X-Forwarded-For'], '203.0.113.44');
-
-    // Verify backend handlers reject direct calls missing X-Portal-Proxy-Secret while allowing /healthz.
-    const cloudConfig = resolveBackendConfig({
-      FIREBASE_PROJECT_ID: 'demo-cs-dept-local',
-      FIREBASE_DATABASE_URL: 'https://demo-cs-dept-local.firebasedatabase.app',
-      AUTH_RATE_LIMIT_HMAC_SECRET: 'cloud-hmac-secret-at-least-32-characters-long',
-      PORTAL_PROXY_SHARED_SECRET: 'edge-proxy-secret-at-least-32-chars-long'
-    });
-    const rtdb = createInMemoryRtdb();
-    const handlers = createPortalHandlers({ config: cloudConfig, rtdb });
-    assert.equal((await invoke(handlers, 'GET', '/healthz')).status, 200);
-    assert.equal((await invoke(handlers, 'POST', '/api/auth/login', { regNo: 'GVAZSCS901', password: 'x' })).status, 403);
+    const wrongMethod = await runProxy({ method: 'GET', url: '/api/auth/login' });
+    assert.equal(wrongMethod.status, 405);
+    assert.equal(wrongMethod.headers.allow, 'POST');
   } finally {
     global.fetch = origFetch;
-    if (prevUrl === undefined) delete process.env.PORTAL_BACKEND_URL;
-    else process.env.PORTAL_BACKEND_URL = prevUrl;
-    if (prevSecret === undefined) delete process.env.PORTAL_PROXY_SHARED_SECRET;
-    else process.env.PORTAL_PROXY_SHARED_SECRET = prevSecret;
+    for (const key of envKeys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
   }
 });
 

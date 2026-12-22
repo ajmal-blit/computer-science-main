@@ -235,11 +235,11 @@ function createPortalHandlers({ config, rtdb, now = () => Date.now(), logEvent =
         SUPPORTED_ROLES.has(mappedRole)
       );
 
-      // Compatibility with existing department accounts: older portal records
-      // keep the original password at globalStudentDB/<regNo>/password. If the
-      // newer scrypt verifier is absent or stale, validate it only on the
-      // server, resolve the trusted UID mapping, then migrate to scrypt.
-      if (!mappingValid && !(credentialRecord && credentialRecord.disabled) && isValidRegNo(regNo) && password.length >= 1 && password.length <= 128) {
+      // Compatibility with legacy department accounts is allowed only when
+      // no scrypt verifier exists yet. If a verifier exists but does not match,
+      // fail closed: falling back to the legacy password would let an old
+      // password bypass a deliberate password reset.
+      if (!mappingValid && !credentialRecord && isValidRegNo(regNo) && password.length >= 1 && password.length <= 128) {
         const legacyRecord = await rtdb.rtdbGet(`globalStudentDB/${regNo}`);
         const storedPassword = legacyRecord && legacyRecord.password;
         const supplied = Buffer.from(password, 'utf8');

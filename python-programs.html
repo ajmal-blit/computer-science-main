@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" class="auth-pending">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0a1e3d">
+<link rel="icon" href="assets/apple-touch-icon.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="phase4.css"><link rel="stylesheet" href="phase6.css"><link rel="stylesheet" href="workbench.css">
+<script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script defer src="security.js"></script><script defer src="auth-page-guard.js"></script>
+<title>Python Basics Workbench | Computer Science</title>
+</head><body class="show ultra-page workbench-page">
+<div class="top-strip"><div class="strip-track"><span>Computer Science Department</span><span>Grace Valley College · Maravattam</span><span>Learn · Practise · Build</span></div></div>
+<header class="masthead"><a class="brand brand-text-lockup" href="index.html" aria-label="Computer Science Department home"><span>COMPUTER SCIENCE</span><small>Grace Valley College · Maravattam</small></a><nav class="site-nav" id="siteNav" aria-label="Main navigation"></nav><div class="nav-actions"><button class="login-pill logout-btn" type="button">Student Login</button><button class="menu-toggle" type="button" aria-label="Open menu"><span></span><span></span><span></span></button></div></header>
+<main class="workbench-wrap"><section class="workbench-hero"><p class="eyebrow">Programming Lab · Beginner Track</p><h1>Python Basics Workbench.</h1><p>Start with small, readable programs. Each exercise includes the idea, source code and a sample run. Read the code, predict the output, then try changing the inputs.</p><div class="workbench-meta"><span>10 BEGINNER EXERCISES</span><span>CODE + OUTPUT</span><span>PYTHON 3</span></div></section>
+<div class="wb-note">These are learning examples, not an online Python interpreter. Copy a program into IDLE, VS Code or another Python 3 environment to run it.</div>
+<div class="workbench-tools"><input id="wb-search" type="search" placeholder="Search programs, e.g. loops or strings" aria-label="Search Python programs"></div>
+<section class="workbench-grid" aria-label="Python beginner programs">
+<article class="wb-card"><span class="wb-tag">01 · Getting started</span><h2>Display a message</h2><p>Use <code>print()</code> to display text on the screen.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">print("Hello, Computer Science!")</pre><h3>Sample output</h3><pre class="wb-output">Hello, Computer Science!</pre></article>
+<article class="wb-card"><span class="wb-tag">02 · Input and output</span><h2>Add two numbers</h2><p>Read two values, convert them to integers and calculate their sum.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">a = int(input("First number: "))
+b = int(input("Second number: "))
+print("Sum =", a + b)</pre><h3>Sample output</h3><pre class="wb-output">First number: 12
+Second number: 8
+Sum = 20</pre></article>
+<article class="wb-card"><span class="wb-tag">03 · Decisions</span><h2>Even or odd</h2><p>The modulo operator checks whether a number has a remainder after division by two.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">number = int(input("Enter a number: "))
+if number % 2 == 0:
+    print("Even")
+else:
+    print("Odd")</pre><h3>Sample output</h3><pre class="wb-output">Enter a number: 17
+Odd</pre></article>
+<article class="wb-card"><span class="wb-tag">04 · Conditions</span><h2>Largest of three numbers</h2><p>Compare three values using an if / elif / else chain.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">a, b, c = map(int, input("Enter three numbers: ").split())
+if a >= b and a >= c:
+    largest = a
+elif b >= a and b >= c:
+    largest = b
+else:
+    largest = c
+print("Largest =", largest)</pre><h3>Sample output</h3><pre class="wb-output">Enter three numbers: 12 45 23
+Largest = 45</pre></article>
+<article class="wb-card"><span class="wb-tag">05 · Loops</span><h2>Factorial of a number</h2><p>Multiply the integers from one through the given non-negative number.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">n = int(input("Enter a non-negative number: "))
+if n < 0:
+    print("Factorial is not defined for negative numbers.")
+else:
+    factorial = 1
+    for value in range(1, n + 1):
+        factorial *= value
+    print("Factorial =", factorial)</pre><h3>Sample output</h3><pre class="wb-output">Enter a non-negative number: 5
+Factorial = 120</pre></article>
+<article class="wb-card"><span class="wb-tag">06 · Loops</span><h2>Prime number check</h2><p>A prime number has exactly two positive factors: one and itself.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">n = int(input("Enter a number: "))
+is_prime = n > 1
+if is_prime:
+    for divisor in range(2, int(n ** 0.5) + 1):
+        if n % divisor == 0:
+            is_prime = False
+            break
+print("Prime" if is_prime else "Not prime")</pre><h3>Sample output</h3><pre class="wb-output">Enter a number: 29
+Prime</pre></article>
+<article class="wb-card"><span class="wb-tag">07 · Strings</span><h2>Palindrome check</h2><p>Compare a word with its reversed form. This example ignores letter case and spaces.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">text = input("Enter text: ")
+cleaned = text.replace(" ", "").lower()
+if cleaned == cleaned[::-1]:
+    print("Palindrome")
+else:
+    print("Not a palindrome")</pre><h3>Sample output</h3><pre class="wb-output">Enter text: Never odd or even
+Palindrome</pre></article>
+<article class="wb-card"><span class="wb-tag">08 · Sequences</span><h2>Fibonacci series</h2><p>Each term after the first two is the sum of the previous two terms.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">terms = int(input("How many terms? "))
+a, b = 0, 1
+for _ in range(max(0, terms)):
+    print(a, end=" ")
+    a, b = b, a + b
+print()</pre><h3>Sample output</h3><pre class="wb-output">How many terms? 7
+0 1 1 2 3 5 8</pre></article>
+<article class="wb-card"><span class="wb-tag">09 · Lists</span><h2>Sum of list elements</h2><p>Store values in a list and use <code>sum()</code> to calculate the total.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">numbers = [10, 20, 30, 40]
+print("Total =", sum(numbers))</pre><h3>Sample output</h3><pre class="wb-output">Total = 100</pre></article>
+<article class="wb-card"><span class="wb-tag">10 · Strings</span><h2>Count vowels</h2><p>Loop through a string and count each vowel.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">text = input("Enter a sentence: ").lower()
+vowels = "aeiou"
+count = 0
+for character in text:
+    if character in vowels:
+        count += 1
+print("Vowel count =", count)</pre><h3>Sample output</h3><pre class="wb-output">Enter a sentence: Computer Science
+Vowel count = 6</pre></article>
+</section></main><footer class="footer-cjp"><p>© 2026 Computer Science Department · Learning Workbench</p></footer>
+<script src="pwa-client.js"></script><script src="nav-upgrade.js"></script><script src="workbench.js"></script></body></html>

@@ -63,6 +63,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   nav.replaceChildren();
   nav.setAttribute('aria-label', 'Main navigation');
+  const brand = header.querySelector('.brand');
+  if (brand) {
+    brand.href = 'index.html';
+    brand.classList.add('brand-text-lockup');
+    brand.setAttribute('aria-label', 'Grace Valley College Computer Science Department');
+    const brandTitle = document.createElement('span');
+    brandTitle.textContent = 'COMPUTER SCIENCE';
+    const brandSubtitle = document.createElement('small');
+    brandSubtitle.textContent = 'Grace Valley College · Maravattam';
+    brand.replaceChildren(brandTitle, brandSubtitle);
+  }
+
   nav.appendChild(makeLink('Home', 'index.html', { active: current === 'index.html' }));
   nav.appendChild(makeMenu('Department', 'departmentMenu', [
     ['About', 'index.html#about-section'],
@@ -70,20 +82,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     ['Student Community', 'index.html#students-section'],
     ['Developers', 'about-developers.html']
   ]));
-  nav.appendChild(makeMenu('Explore', 'exploreMenu', [
-    ['Learning Resources', 'resources.html'],
-    ['Events & Activities', 'events.html']
-  ]));
+  nav.appendChild(makeLink('Resources', 'resources.html', {
+    active: ['resources.html', 'python-programs.html', 'dbms-workbench.html', 'network-workbench.html', 'c-programs.html'].includes(current)
+  }));
+  nav.appendChild(makeLink('Events', 'events.html', { active: current === 'events.html' }));
   const portalItems = [
     ['Student Insights', 'insights.html'],
     ['Dashboard', 'dashboard.html'],
     ['Discussion Forum', 'forum.html'],
-    ['Department Memories', 'hope.html'],
-    ['Get the App', 'download.html']
+    ['Department Memories', 'hope.html']
   ];
   if (session) portalItems.push(['My Card', 'my-card.html']);
   if (admin) portalItems.push(['Manage Student Cards', 'my-card.html?manage=1']);
   nav.appendChild(makeMenu('Portals', 'portalMenu', portalItems));
+  nav.appendChild(makeLink('App', 'download.html', { active: current === 'download.html' }));
   nav.appendChild(makeLink('Timetable', 'https://time-table-cs.vercel.app/', { external: true }));
 
   const loginButton = header.querySelector('.login-pill, .logout-btn');

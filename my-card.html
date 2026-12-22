@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="phase4.css">
-<link rel="stylesheet" href="phase6.css">
+<link rel="stylesheet" href="phase6.css"><link rel="stylesheet" href="my-card-upgrade.css">
 <script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
@@ -23,7 +23,8 @@
 </div>
 <section class="student-id-card" aria-label="Student identity card">
  <div class="student-id-visual"><img id="card-photo" class="student-id-photo" alt="Student profile photo" hidden><div id="card-photo-fallback" class="student-id-photo student-id-photo-fallback">CS</div><strong>GRACE VALLEY COLLEGE</strong><span>COMPUTER SCIENCE · STUDENT</span></div>
- <div class="student-id-details"><p class="eyebrow">Department student profile</p><h2 id="card-name">Loading profile…</h2><div class="profile-fields">
+ <div class="student-id-details"><p class="eyebrow">Department student profile</p><h2 id="card-name">Loading profile…</h2><div class="profile-section-heading"><h3>Identity &amp; academic profile</h3><p>Information shown here comes from the protected student record. Missing fields are displayed as “Not added”.</p></div>
+ <div class="profile-fields">
  <div class="profile-field"><small>Register Number</small><strong id="card-reg">—</strong></div>
  <div class="profile-field"><small>Age</small><strong id="card-age">—</strong></div>
  <div class="profile-field"><small>Semester</small><strong id="card-semester">—</strong></div>
@@ -35,6 +36,7 @@
  <div class="profile-field"><small>Additional Details</small><strong id="card-extra">Not added</strong></div>
  </div></div>
 </section>
+<section class="profile-guidance"><h2>Understanding your card</h2><p>Your registration number identifies your department record. Semester, SGPA and attendance are shown only when the department has entered those values. Contact the department administrator if a field needs correction.</p></section>
 <div id="student-editor" class="profile-editor" hidden>
  <h2>Edit Student Card</h2><p>Changes are saved to the selected student record.</p>
  <div class="profile-editor-grid">
