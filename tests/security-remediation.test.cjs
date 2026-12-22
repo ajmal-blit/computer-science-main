@@ -66,10 +66,12 @@ test('protected pages retain auth-pending behavior after inline guard migration'
     assert.ok(read(page).includes(consumer), `${page} loads its auth-guarded consumer`);
   }
 
-  for (const page of ['c-programs.html', 'hope.html']) {
+  for (const page of ['python-programs.html', 'dbms-workbench.html', 'network-workbench.html', 'hope.html']) {
     assert.match(read(page), /<html\b[^>]*class="auth-pending"/i, `${page} starts hidden pending auth`);
     assert.match(read(page), /<script defer src="auth-page-guard\.js"><\/script>/, `${page} uses the external auth guard`);
   }
+  assert.match(read('c-programs.html'), /python-programs\.html/, 'legacy C lab URL redirects to the Python workbench');
+
   for (const page of ['events.html', 'resources.html']) {
     assert.doesNotMatch(read(page), /<script src="auth-page-guard\.js"><\/script>/, `${page} remains publicly accessible`);
   }
