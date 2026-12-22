@@ -42,10 +42,13 @@ else:
 print("Largest =", largest)</pre><h3>Sample output</h3><pre class="wb-output">Enter three numbers: 12 45 23
 Largest = 45</pre></article>
 <article class="wb-card"><span class="wb-tag">05 · Loops</span><h2>Factorial of a number</h2><p>Multiply the integers from one through the given non-negative number.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">n = int(input("Enter a non-negative number: "))
-factorial = 1
-for value in range(1, n + 1):
-    factorial *= value
-print("Factorial =", factorial)</pre><h3>Sample output</h3><pre class="wb-output">Enter a non-negative number: 5
+if n < 0:
+    print("Factorial is not defined for negative numbers.")
+else:
+    factorial = 1
+    for value in range(1, n + 1):
+        factorial *= value
+    print("Factorial =", factorial)</pre><h3>Sample output</h3><pre class="wb-output">Enter a non-negative number: 5
 Factorial = 120</pre></article>
 <article class="wb-card"><span class="wb-tag">06 · Loops</span><h2>Prime number check</h2><p>A prime number has exactly two positive factors: one and itself.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">n = int(input("Enter a number: "))
 is_prime = n > 1
