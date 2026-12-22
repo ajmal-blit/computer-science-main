@@ -1311,3 +1311,6 @@ body.home-page.page-index {
     gap: .85rem !important;
   }
 }
+
+/* The authenticated homepage batch statistic remains hidden until its data is loaded. */
+#home-student-count-panel[hidden] { display:none !important; }
