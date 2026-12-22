@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" class="auth-pending">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0a1e3d">
+<link rel="icon" href="assets/apple-touch-icon.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="phase4.css"><link rel="stylesheet" href="phase6.css"><link rel="stylesheet" href="workbench.css">
+<script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script defer src="security.js"></script><script defer src="auth-page-guard.js"></script>
+</head><body class="show ultra-page workbench-page">
+<div class="top-strip"><div class="strip-track"><span>Computer Science Department</span><span>Grace Valley College · Maravattam</span><span>Learn · Practise · Build</span></div></div>
+<header class="masthead"><a class="brand brand-text-lockup" href="index.html" aria-label="Computer Science Department home"><span>COMPUTER SCIENCE</span><small>Grace Valley College · Maravattam</small></a><nav class="site-nav" id="siteNav" aria-label="Main navigation"></nav><div class="nav-actions"><button class="login-pill logout-btn" type="button">Student Login</button><button class="menu-toggle" type="button" aria-label="Open menu"><span></span><span></span><span></span></button></div></header>
+<main class="workbench-wrap"><title>DBMS Workbench | Computer Science</title>
+<section class="workbench-hero"><p class="eyebrow">Subject Lab · Database Systems</p><h1>DBMS Workbench.</h1><p>A compact SQL learning desk covering relational concepts, table design, queries, joins and transaction basics. Each query is paired with its purpose and an example result.</p><div class="workbench-meta"><span>SQL FUNDAMENTALS</span><span>QUERY EXAMPLES</span><span>SCHEMA DESIGN</span></div></section>
+<div class="wb-note">This page is a reference workbench. SQL examples are not connected to a live student database and cannot change department records.</div>
+<div class="workbench-tools"><input id="wb-search" type="search" placeholder="Search SQL, joins, keys, normalization…" aria-label="Search DBMS topics"></div>
+<section class="workbench-grid">
+<article class="wb-card"><span class="wb-tag">01 · Relational model</span><h2>Tables, rows and columns</h2><p>A relation is represented as a table. A row is a record and a column is an attribute.</p><table class="wb-table"><thead><tr><th>student_id</th><th>student_name</th><th>semester</th></tr></thead><tbody><tr><td>101</td><td>Anu</td><td>2</td></tr><tr><td>102</td><td>Rahul</td><td>2</td></tr></tbody></table></article>
+<article class="wb-card"><span class="wb-tag">02 · Keys</span><h2>Primary and foreign keys</h2><p>A primary key uniquely identifies a row. A foreign key references a key in another table and helps maintain referential integrity.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">CREATE TABLE Department (
+    department_id INT PRIMARY KEY,
+    department_name VARCHAR(80) NOT NULL
+);
+
+CREATE TABLE Student (
+    student_id INT PRIMARY KEY,
+    student_name VARCHAR(100) NOT NULL,
+    department_id INT,
+    FOREIGN KEY (department_id)
+        REFERENCES Department(department_id)
+);</pre></article>
+<article class="wb-card"><span class="wb-tag">03 · Basic query</span><h2>SELECT and WHERE</h2><p>Retrieve selected columns and filter rows using a condition.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">SELECT student_name, semester
+FROM Student
+WHERE semester = 2
+ORDER BY student_name;</pre><h3>What it does</h3><p>Returns the names and semester values for students in semester two, sorted alphabetically.</p></article>
+<article class="wb-card"><span class="wb-tag">04 · Aggregate functions</span><h2>COUNT, AVG and GROUP BY</h2><p>Aggregate functions summarize a set of rows. GROUP BY creates one result group per value.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">SELECT semester, COUNT(*) AS student_count
+FROM Student
+GROUP BY semester;</pre></article>
+<article class="wb-card"><span class="wb-tag">05 · Joins</span><h2>INNER JOIN</h2><p>Combine related rows from two tables using their matching key values.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">SELECT Student.student_name,
+       Department.department_name
+FROM Student
+INNER JOIN Department
+    ON Student.department_id = Department.department_id;</pre></article>
+<article class="wb-card"><span class="wb-tag">06 · Data changes</span><h2>INSERT, UPDATE and DELETE</h2><p>These commands modify records. Always test with a transaction or a safe practice database.</p><button class="wb-copy" type="button">Copy code</button><pre class="wb-code">INSERT INTO Department (department_id, department_name)
+VALUES (1, 'Computer Science');
+
+UPDATE Department
+SET department_name = 'Computer Science'
+WHERE department_id = 1;
+
+DELETE FROM Department
+WHERE department_id = 1;</pre><div class="wb-note">Never run UPDATE or DELETE without checking the WHERE condition first.</div></article>
+<article class="wb-card"><span class="wb-tag">07 · Normalization</span><h2>1NF, 2NF and 3NF</h2><p><strong>1NF:</strong> atomic values and no repeating groups. <strong>2NF:</strong> 1NF plus no partial dependency on part of a composite key. <strong>3NF:</strong> 2NF plus no transitive dependency of non-key attributes on a key.</p></article>
+<article class="wb-card"><span class="wb-tag">08 · Transactions</span><h2>ACID properties</h2><p><strong>Atomicity:</strong> all or nothing. <strong>Consistency:</strong> valid state before and after. <strong>Isolation:</strong> concurrent transactions do not interfere improperly. <strong>Durability:</strong> committed changes persist.</p></article>
+</section></main><footer class="footer-cjp"><p>© 2026 Computer Science Department · Learning Workbench</p></footer>
+<script src="pwa-client.js"></script><script src="nav-upgrade.js"></script><script src="workbench.js"></script></body></html>
