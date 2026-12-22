@@ -215,7 +215,7 @@ test('authenticated and administrator portal destinations remain present', async
 
   const admin = createNavigation({ role: 'admin' });
   await admin.ready;
-  portal = admin.nav.querySelectorAll('.nav-dropdown')[2];
+  portal = admin.nav.querySelectorAll('.nav-dropdown')[1];
   destinations = portal.querySelectorAll('.nav-dropdown-menu a').map((link) => link.href);
   assert.ok(destinations.includes('my-card.html'));
   assert.ok(destinations.includes('my-card.html?manage=1'));
