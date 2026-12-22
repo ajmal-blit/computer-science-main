@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" class="auth-pending">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0a1e3d">
+<link rel="icon" href="assets/apple-touch-icon.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="phase4.css"><link rel="stylesheet" href="phase6.css"><link rel="stylesheet" href="workbench.css">
+<script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script defer src="security.js"></script><script defer src="auth-page-guard.js"></script>
+</head><body class="show ultra-page workbench-page">
+<div class="top-strip"><div class="strip-track"><span>Computer Science Department</span><span>Grace Valley College · Maravattam</span><span>Learn · Practise · Build</span></div></div>
+<header class="masthead"><a class="brand brand-text-lockup" href="index.html" aria-label="Computer Science Department home"><span>COMPUTER SCIENCE</span><small>Grace Valley College · Maravattam</small></a><nav class="site-nav" id="siteNav" aria-label="Main navigation"></nav><div class="nav-actions"><button class="login-pill logout-btn" type="button">Student Login</button><button class="menu-toggle" type="button" aria-label="Open menu"><span></span><span></span><span></span></button></div></header>
+<main class="workbench-wrap"><title>Computer Networks Workbench | Computer Science</title>
+<section class="workbench-hero"><p class="eyebrow">Subject Lab · Networking Fundamentals</p><h1>Computer Networks Workbench.</h1><p>Review network models and protocols, then use the IPv4 subnet calculator to practise CIDR notation and understand network ranges.</p><div class="workbench-meta"><span>OSI &amp; TCP/IP</span><span>IP ADDRESSING</span><span>SUBNET PRACTICE</span></div></section>
+<div class="wb-note">The subnet calculator runs locally in your browser. It does not scan networks, contact devices or send entered addresses anywhere.</div>
+<section class="wb-card" style="margin-bottom:1rem"><span class="wb-tag">Interactive tool</span><h2>IPv4 subnet calculator</h2><form class="wb-form" id="subnet-form"><label>IPv4 address<input id="subnet-ip" inputmode="decimal" value="192.168.1.10" required></label><label>Prefix length (CIDR)<select id="subnet-prefix"><option value="0" >/0</option><option value="1" >/1</option><option value="2" >/2</option><option value="3" >/3</option><option value="4" >/4</option><option value="5" >/5</option><option value="6" >/6</option><option value="7" >/7</option><option value="8" >/8</option><option value="9" >/9</option><option value="10" >/10</option><option value="11" >/11</option><option value="12" >/12</option><option value="13" >/13</option><option value="14" >/14</option><option value="15" >/15</option><option value="16" >/16</option><option value="17" >/17</option><option value="18" >/18</option><option value="19" >/19</option><option value="20" >/20</option><option value="21" >/21</option><option value="22" >/22</option><option value="23" >/23</option><option value="24" selected>/24</option><option value="25" >/25</option><option value="26" >/26</option><option value="27" >/27</option><option value="28" >/28</option><option value="29" >/29</option><option value="30" >/30</option><option value="31" >/31</option><option value="32" >/32</option></select></label><button class="wb-action" type="submit">Calculate subnet</button></form><div class="wb-result" id="subnet-result" role="status" aria-live="polite">Enter an IPv4 address and prefix, then calculate.</div></section>
+<section class="wb-card" style="margin-bottom:1rem"><span class="wb-tag">Reference</span><h2>OSI model: seven layers</h2><div class="wb-layer-list">
+<div class="wb-layer"><strong>7 · Application</strong>Services used by applications, such as HTTP, DNS and SMTP.</div>
+<div class="wb-layer"><strong>6 · Presentation</strong>Data representation, encoding, compression and encryption.</div>
+<div class="wb-layer"><strong>5 · Session</strong>Establishes, manages and ends communication sessions.</div>
+<div class="wb-layer"><strong>4 · Transport</strong>End-to-end delivery, ports, reliability and flow control. TCP / UDP.</div>
+<div class="wb-layer"><strong>3 · Network</strong>Logical addressing and routing between networks. IP.</div>
+<div class="wb-layer"><strong>2 · Data Link</strong>Frames, MAC addresses and local-link delivery.</div>
+<div class="wb-layer"><strong>1 · Physical</strong>Signals, cables, radio and raw bit transmission.</div>
+</div></section>
+<section class="workbench-grid">
+<article class="wb-card"><span class="wb-tag">Protocols</span><h2>Common protocols</h2><table class="wb-table"><thead><tr><th>Protocol</th><th>Purpose</th><th>Common port</th></tr></thead><tbody><tr><td>HTTP</td><td>Web traffic</td><td>80</td></tr><tr><td>HTTPS</td><td>Encrypted web traffic</td><td>443</td></tr><tr><td>DNS</td><td>Name resolution</td><td>53</td></tr><tr><td>SSH</td><td>Secure remote shell</td><td>22</td></tr><tr><td>SMTP</td><td>Mail transfer</td><td>25</td></tr></tbody></table></article>
+<article class="wb-card"><span class="wb-tag">Network types</span><h2>LAN, MAN and WAN</h2><p><strong>LAN:</strong> a local area network within a limited site. <strong>MAN:</strong> connects networks across a metropolitan area. <strong>WAN:</strong> connects networks over large geographic areas.</p></article>
+<article class="wb-card"><span class="wb-tag">Topologies</span><h2>Common network layouts</h2><p><strong>Star:</strong> devices connect to a central switch. <strong>Bus:</strong> devices share a backbone. <strong>Ring:</strong> devices form a loop. <strong>Mesh:</strong> multiple interconnections provide alternate paths.</p></article>
+<article class="wb-card"><span class="wb-tag">Devices</span><h2>Networking hardware</h2><p><strong>Switch:</strong> forwards frames within a LAN. <strong>Router:</strong> forwards packets between networks. <strong>Access point:</strong> connects wireless clients to a network. <strong>Modem:</strong> adapts signals for an access link.</p></article>
+</section></main><footer class="footer-cjp"><p>© 2026 Computer Science Department · Learning Workbench</p></footer>
+<script src="pwa-client.js"></script><script src="nav-upgrade.js"></script><script src="workbench.js"></script></body></html>
