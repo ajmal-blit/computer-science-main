@@ -134,6 +134,7 @@ test('Firebase CLI default project is the local demo emulator, never production'
   const firebaseRc = JSON.parse(fs.readFileSync(path.join(repository, '.firebaserc'), 'utf8'));
   assert.equal(firebaseRc.projects.default, EMULATOR_PROJECT_ID);
   assert.notEqual(firebaseRc.projects.default, PRODUCTION_PROJECT_ID);
+  assert.equal(firebaseRc.projects.production, PRODUCTION_PROJECT_ID);
 });
 
 test('implicit credentials and project overrides are rejected', () => {
