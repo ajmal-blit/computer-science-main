@@ -183,11 +183,12 @@ test('shared navigation pages all load the shared navbar controller', () => {
   }
 });
 
-test('department, explore and portals destinations are rendered as native anchors', async () => {
+test('homepage navigation destinations are rendered as native anchors', async () => {
   const app = createNavigation();
   await app.ready;
   const menus = app.nav.querySelectorAll('.nav-dropdown');
   const linksFor = (menu) => menu.querySelectorAll('.nav-dropdown-menu a').map((link) => [link.textContent, link.href]);
+  const allLinks = app.nav.querySelectorAll('a').map((link) => link.href);
   assert.deepEqual(linksFor(menus[0]), [
     ['About', 'index.html#about-section'],
     ['Faculty Board', 'index.html#faculties-section'],
@@ -195,22 +196,20 @@ test('department, explore and portals destinations are rendered as native anchor
     ['Developers', 'about-developers.html']
   ]);
   assert.deepEqual(linksFor(menus[1]), [
-    ['Learning Resources', 'resources.html'],
-    ['Events & Activities', 'events.html']
-  ]);
-  assert.deepEqual(linksFor(menus[2]), [
     ['Student Insights', 'insights.html'],
     ['Dashboard', 'dashboard.html'],
     ['Discussion Forum', 'forum.html'],
-    ['Department Memories', 'hope.html'],
-    ['Get the App', 'download.html']
+    ['Department Memories', 'hope.html']
   ]);
+  for (const destination of ['index.html', 'resources.html', 'events.html', 'download.html', 'https://time-table-cs.vercel.app/']) {
+    assert.ok(allLinks.includes(destination), 'homepage navigation includes ' + destination);
+  }
 });
 
 test('authenticated and administrator portal destinations remain present', async () => {
   const student = createNavigation({ role: 'student' });
   await student.ready;
-  let portal = student.nav.querySelectorAll('.nav-dropdown')[2];
+  let portal = student.nav.querySelectorAll('.nav-dropdown')[1];
   let destinations = portal.querySelectorAll('.nav-dropdown-menu a').map((link) => link.href);
   assert.ok(destinations.includes('my-card.html'));
 
