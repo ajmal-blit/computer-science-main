@@ -11,7 +11,38 @@ function getBackendApp() {
   return backendApp;
 }
 
+const ROUTE_METHODS = new Map([
+  ['/healthz', ['GET']],
+  ['/api/health', ['GET']],
+  ['/api/auth/login', ['POST']],
+  ['/api/forum/queries', ['POST']],
+  ['/api/forum/answers', ['POST']]
+]);
+
+function sendRouteError(res, status, code, message, allow) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  if (allow) res.setHeader('Allow', allow);
+  res.end(JSON.stringify({ error: { code, message } }));
+}
+
 module.exports = async function handler(req, res) {
+  // Reject unknown paths and methods before initializing Firebase. This keeps
+  // the public proxy surface narrow even when backend configuration is absent.
+  if (req.method !== 'OPTIONS') {
+    const pathname = new URL(req.url || '/', 'http://localhost').pathname.replace(/\\/+$/, '') || '/';
+    const methods = ROUTE_METHODS.get(pathname);
+    if (!methods) {
+      sendRouteError(res, 404, 'not-found', 'Endpoint not found.');
+      return;
+    }
+    if (!methods.includes(req.method)) {
+      sendRouteError(res, 405, 'method-not-allowed', 'Method not allowed.', methods.join(', '));
+      return;
+    }
+  }
+
   try {
     const app = getBackendApp();
 
