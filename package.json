@@ -1,6 +1,7 @@
 {
   "scripts": {
-    "test:safety": "node --test tests/firebase-safety.test.cjs"
+    "test:safety": "node --test tests/firebase-safety.test.cjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1"
