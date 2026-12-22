@@ -19,11 +19,12 @@ test('home student count uses only authenticated published insight data', () => 
   assert.doesNotMatch(script, /globalStudentDB/);
 });
 
-test('shared navigation exposes all learning workbenches', () => {
+test('every page uses the homepage navigation labels and shared department branding', () => {
   const nav = read('nav-upgrade.js');
-  for (const route of ['python-programs.html', 'dbms-workbench.html', 'network-workbench.html']) {
-    assert.ok(nav.includes(route), 'shared navigation includes ' + route);
+  for (const label of ["makeLink('Home'", "makeMenu('Department'", "makeLink('Resources'", "makeLink('Events'", "makeMenu('Portals'", "makeLink('App'", "makeLink('Timetable'"]) {
+    assert.ok(nav.includes(label), 'shared navigation includes ' + label);
   }
+  assert.match(nav, /brand\.classList\.add\('brand-text-lockup'\)/);
   for (const page of ['index.html', 'resources.html', 'events.html', 'my-card.html', 'python-programs.html', 'dbms-workbench.html', 'network-workbench.html']) {
     assert.match(read(page), /nav-upgrade\.js/, page + ' loads the shared navigation');
   }
