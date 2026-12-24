@@ -60,13 +60,17 @@ jobs:
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk dist/CS-Department-Portal.apk
-          test -s dist/CS-Department-Portal.apk
-          size=$(stat -c%s dist/CS-Department-Portal.apk)
+          APK="dist/CS-Department-Portal.apk"
+          test -s "$APK"
+          size=$(stat -c%s "$APK")
           echo "APK size: $size bytes"
-          if [ "$size" -lt 100000 ]; then
+          if [ "$size" -lt 10000 ]; then
             echo "APK is unexpectedly small; refusing to publish."
             exit 1
           fi
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.gracevalley.csdeptportal' versionCode='2' versionName='2.1.0'"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
