@@ -7,6 +7,13 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/build-android-apk.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - "download.html"
+      - ".github/workflows/build-android-apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -22,16 +29,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK components
         run: |
@@ -68,10 +77,11 @@ jobs:
           retention-days: 30
 
       - name: Publish preview APK
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/android/portal-webview-2.1.0'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v2.1.0-preview
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ github.event.pull_request.head.ref || github.ref_name }}
           name: CS Department Portal Android v2.1.0 Preview
           prerelease: true
           draft: false
