@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Download App & PWA | Computer Science Department</title>
-<meta name="description" content="Install the CS Department Portal as a Progressive Web App."/>
+<meta name="description" content="Install the CS Department Portal as a Progressive Web App or Android app."/>
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#0F3B2E">
 <link rel="icon" type="image/png" sizes="180x180" href="assets/apple-touch-icon.png">
@@ -132,13 +132,16 @@
             <div class="showcase-card" style="padding: clamp(1.75rem, 4vw, 2.5rem); display:flex; flex-direction:column; justify-content:space-between; background:#fff; border:1px solid #dbe3ed; box-shadow:none;">
                 <div>
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.25rem;">
-                        <span style="background:#eff6ff; color:#1e3a8a; font-size:.8rem; font-weight:800; padding:.35rem .75rem; border:1px solid #bfdbfe;">NOT RELEASED</span>
+                        <span style="background:#ecfdf5; color:#166534; font-size:.8rem; font-weight:800; padding:.35rem .75rem; border:1px solid #bbf7d0;">ANDROID PREVIEW BUILD</span>
                         <span style="font-family:'Bebas Neue',sans-serif; font-size:1.8rem; color:var(--ink);">OPTION 02</span>
                     </div>
-                    <h3 style="font-family:'DM Serif Display',serif; font-size:2.2rem; margin:0 0 .75rem; line-height:1.1;">Android APK</h3>
-                    <p style="font-family:'Space Grotesk',sans-serif; color:var(--muted); line-height:1.7;">A standalone Android package is not available yet. Use the PWA installation above in the meantime. An APK download will appear here only after a signed release has been prepared and verified.</p>
+                    <h3 style="font-family:'DM Serif Display',serif; font-size:2.2rem; margin:0 0 .75rem; line-height:1.1;">Android App</h3>
+                    <p style="font-family:'Space Grotesk',sans-serif; color:var(--muted); line-height:1.7;">A lightweight Android app for the CS Department Portal. It opens the current live website, so website updates appear inside the app without needing a new APK. An internet connection is required for sign-in, forms, resources and live data.</p>
                 </div>
-                <span class="btn-download is-disabled" aria-disabled="true" style="display:flex; justify-content:center; margin-top:1.5rem;">Coming soon</span>
+                <div style="margin-top:1.5rem;">
+                    <a class="btn-download" href="https://github.com/ajmal-blit/computer-science-main/releases/download/android-v2.1.0-preview/CS-Department-Portal.apk" download style="display:flex; justify-content:center; text-decoration:none; text-align:center;">Download Android APK · v2.1.0</a>
+                    <p style="font-family:'Space Grotesk',sans-serif; font-size:.78rem; color:var(--muted); line-height:1.55; margin:.85rem 0 0;">Preview build signed by the automated debug build key. It may not install as an update over an APK signed with a different key. This is a fresh app package, not a verified in-place update of the uploaded APK.</p>
+                </div>
             </div>
         </div>
 
