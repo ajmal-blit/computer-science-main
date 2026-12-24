@@ -20,7 +20,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-apk-preview
+  group: android-apk-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -81,7 +81,7 @@ jobs:
           retention-days: 30
 
       - name: Publish preview APK
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/android/portal-webview-2.1.0'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/android/portal-webview-2.1.0'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v2.1.0-preview
