@@ -1,0 +1,86 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - android/portal-webview-2.1.0
+    paths:
+      - "android/**"
+      - ".github/workflows/build-android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-preview
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build CS Department Portal APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        working-directory: android
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Prepare release file
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/CS-Department-Portal.apk
+          test -s dist/CS-Department-Portal.apk
+          size=$(stat -c%s dist/CS-Department-Portal.apk)
+          echo "APK size: $size bytes"
+          if [ "$size" -lt 100000 ]; then
+            echo "APK is unexpectedly small; refusing to publish."
+            exit 1
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CS-Department-Portal-Android-v2.1.0
+          path: dist/CS-Department-Portal.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish preview APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v2.1.0-preview
+          target_commitish: ${{ github.sha }}
+          name: CS Department Portal Android v2.1.0 Preview
+          prerelease: true
+          draft: false
+          fail_on_unmatched_files: true
+          generate_release_notes: false
+          files: dist/CS-Department-Portal.apk
+          body: |
+            Android preview build for the CS Department Portal.
+
+            This app is a WebView wrapper for https://computer-science-main.vercel.app/ and loads the live site. An internet connection is required for portal features.
+
+            This APK is debug-signed for preview testing. It is not signed with the original APK's key and is not a production signing identity. A stable release keystore must be configured before upgrade-compatible production releases.
