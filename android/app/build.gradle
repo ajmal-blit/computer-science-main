@@ -1,0 +1,27 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.gracevalley.csdeptportal"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.gracevalley.csdeptportal"
+        minSdk 23
+        targetSdk 34
+        versionCode 2
+        versionName "2.1.0"
+    }
+
+    buildTypes {
+        debug {
+            debuggable false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
