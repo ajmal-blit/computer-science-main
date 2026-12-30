@@ -204,9 +204,8 @@
     if (typeof user.getIdToken === 'function' && typeof fetch === 'function') {
       try {
         return await fetchDatabaseJson(mappingPath, {}, user);
-      } catch (restError) {
+      } catch (_) {
         // Preserve the SDK path as a compatibility fallback if REST is blocked.
-        if (cspPollBlocked) throw restError;
       }
     }
 
