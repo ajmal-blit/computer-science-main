@@ -172,7 +172,8 @@ test('sign-in uses non-bypassable Auth broker + Custom Token + trusted UID mappi
   assert.equal(app.calls.app[0].databaseURL, 'http://127.0.0.1:9000/?ns=demo-cs-dept-local-default-rtdb');
   assert.deepEqual(app.calls.authEmulator, ['http://127.0.0.1:9099']);
   assert.deepEqual(app.calls.databaseEmulator, [['127.0.0.1', 9000]]);
-  assert.deepEqual(app.calls.refs, ['authUsers/synthetic-student-uid']);
+  assert.equal(app.calls.refs.length, 0, 'trusted mapping uses the direct authenticated REST read first');
+  assert.ok(app.calls.fetchCalls.some(call => call.url.includes('/authUsers/synthetic-student-uid.json')));
   assert.equal(app.storage.get('isLoggedIn'), 'true', 'legacy browser storage is left untouched and unused');
 });
 
@@ -211,7 +212,7 @@ test('restored session derives role from authUsers mapping, not client storage',
   const session = await app.auth.getSessionAsync();
   assert.equal(session.role, 'student');
   assert.equal(session.regNo, 'GVAZSCS998');
-  assert.equal(app.calls.refs[0], 'authUsers/synthetic-student-uid');
+  assert.ok(app.calls.fetchCalls.some(call => call.url.includes('/authUsers/synthetic-student-uid.json')));
 
   const unauthenticated = loadAuth();
   assert.equal(await unauthenticated.auth.getSessionAsync(), null);
@@ -427,15 +428,16 @@ test('concurrent and same-page getSessionAsync calls avoid redundant Auth and da
   assert.equal(s2, s1);
   assert.equal(s3, s1);
   assert.equal(app.calls.authListeners, 1, 'concurrent callers share one Auth listener');
-  assert.equal(app.calls.refs.length, 1, 'concurrent callers share one authUsers read');
+  const mappingReads = () => app.calls.fetchCalls.filter(call => call.url.includes('/authUsers/synthetic-student-uid.json')).length + app.calls.refs.length;
+  assert.equal(mappingReads(), 1, 'concurrent callers share one authUsers read');
 
   const s4 = await app.auth.getSessionAsync();
   assert.equal(s4, s1);
-  assert.equal(app.calls.refs.length, 1, 'subsequent same-user check reuses verified session');
+  assert.equal(mappingReads(), 1, 'subsequent same-user check reuses verified session');
 
   const s5 = await app.auth.getSessionAsync({ refresh: true });
   assert.equal(s5.regNo, 'GVAZSCS998');
-  assert.equal(app.calls.refs.length, 2, 'explicit refresh re-reads authUsers');
+  assert.equal(mappingReads(), 2, 'explicit refresh re-reads authUsers');
 
   await app.auth.logout(false);
   assert.equal(await app.auth.getSessionAsync(), null);
