@@ -2300,6 +2300,38 @@ body {
 }
 
 
+/* Contextual in-body links for public page discovery. */
+.seo-related-links {
+  width: min(1100px, calc(100% - 2rem));
+  margin: 2rem auto 3.5rem;
+  padding: clamp(1.1rem, 3vw, 1.7rem);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.seo-related-links h2 {
+  margin: 0 0 .65rem;
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 2.5vw, 1.7rem);
+  line-height: 1.25;
+}
+.seo-related-links p {
+  max-width: 850px;
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.75;
+}
+.seo-related-links a {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.seo-related-links a:hover {
+  color: var(--color-accent);
 /* Lightweight skeleton loading states shared by every portal page. */
 @keyframes csSkeletonShimmer {
   from { transform: translateX(-110%); }
