@@ -312,7 +312,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const beginSessionRestore = () => { void restoreSessionInBackground(); };
   if (window.CSAuth) {
-    beginSessionRestore();
+    await restoreSessionInBackground();
   } else if (typeof window.requestIdleCallback === 'function') {
     window.requestIdleCallback(beginSessionRestore, { timeout: 2200 });
   } else {
