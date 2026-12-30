@@ -1,5 +1,7 @@
 # Computer Science Department Portal
 
+> Public information about the Computer Science Department at Grace Valley College of Arts & Science, Maravattam.
+
 > The public information portal for the Computer Science Department at Grace Valley College of Arts & Science, Maravattam, Kerala, India.
 
 The portal is a student-built academic hub for department information, learning resources, event highlights, and app installation guidance.
