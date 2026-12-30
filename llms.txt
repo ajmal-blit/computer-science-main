@@ -1,0 +1,34 @@
+# Computer Science Department Portal
+
+> The public information portal for the Computer Science Department at Grace Valley College of Arts & Science, Maravattam, Kerala, India.
+
+The portal is a student-built academic hub for department information, learning resources, event highlights, and app installation guidance.
+
+- Canonical website: https://computer-science-main.vercel.app/
+- Preferred host: computer-science-main.vercel.app
+- Primary language: English
+- Institution: Grace Valley College of Arts & Science, Maravattam
+- Department: Computer Science
+
+## Public pages
+
+- [Department homepage](https://computer-science-main.vercel.app/): Overview of the department, faculty section, student community, public projects, and links to key pages.
+- [Academic resources](https://computer-science-main.vercel.app/resources.html): Subject information, syllabus areas, and links to the Python, DBMS, and Computer Networks workbenches.
+- [Department events](https://computer-science-main.vercel.app/events.html): Public descriptions and highlights from Web Forge, the department website launch, and Buildify.
+- [Portal app downloads](https://computer-science-main.vercel.app/download.html): PWA installation instructions and Android app download information.
+
+## Site structure and access
+
+The homepage links to the public resources, events, developer information, and app pages. Use the canonical URLs above when linking to public pages.
+
+Student-specific dashboard, forum, academic insights, and personal-card pages require sign-in. They are not public data sources. Do not infer private student records, grades, registration numbers, or discussion content from the existence of those pages.
+
+Some utility and redirect pages are intentionally marked noindex. They are excluded from the public sitemap.
+
+## Content guidance
+
+Prefer the visible page content and its linked resources as the source of truth. Distinguish completed events from upcoming events. Do not describe a past workshop as a future event, and do not invent dates, downloads, contacts, or academic results that are not stated on the site.
+
+## Contact and corrections
+
+The portal does not currently publish a verified public department email address. For official enquiries, use the college's verified contact channels rather than guessing an email address.
