@@ -210,16 +210,27 @@
           if (timeoutId && typeof timeoutId.unref === 'function') timeoutId.unref();
         });
         return await Promise.race([restRead, timeout]);
-      } catch (_) {
-        // Preserve the SDK path as a compatibility fallback if REST is blocked
-        // or the network stalls. The failed REST request is read-only.
+      } catch (restError) {
+        // If the SDK has already fallen back to blocked long-polling, do not
+        // start another request that can leave auth-pending stuck indefinitely.
+        if (cspPollBlocked) throw restError;
       } finally {
         if (timeoutId) clearTimeout(timeoutId);
       }
     }
 
-    const snapshot = await database.ref(mappingPath).once('value');
-    return snapshot.val();
+    let sdkTimer = null;
+    try {
+      const sdkRead = database.ref(mappingPath).once('value');
+      const timeout = new Promise((_, reject) => {
+        sdkTimer = setTimeout(() => reject(new Error('Trusted mapping SDK read timed out.')), 2500);
+        if (sdkTimer && typeof sdkTimer.unref === 'function') sdkTimer.unref();
+      });
+      const snapshot = await Promise.race([sdkRead, timeout]);
+      return snapshot.val();
+    } finally {
+      if (sdkTimer) clearTimeout(sdkTimer);
+    }
   }
   async function getTrustedSession(user, database) {
     if (!user || !user.uid) return null;
