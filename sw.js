@@ -1,5 +1,5 @@
-/* CS Department Portal Service Worker v1.4 */
-const CACHE_NAME = 'csdept-portal-cache-v14';
+/* CS Department Portal Service Worker v1.5 */
+const CACHE_NAME = 'csdept-portal-cache-v15';
 const CACHE_PREFIX = 'csdept-portal-';
 const OFFLINE_URL = './offline.html';
 
@@ -14,6 +14,7 @@ const SAFE_PRECACHE = [
   './workbench.css',
   './workbench.js',
   './home-stats.js',
+  './skeleton-loader.js',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -82,17 +83,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Everything except an explicit allowlist of public static assets remains
-  // network-only. This prevents accidental caching of API/Firebase payloads.
-  if (!SAFE_CACHE_PATHS.has(url.pathname) || req.headers.has('Authorization')) return;
+  // API, Firebase, and any authenticated request remain network-only.
+  if (url.pathname.startsWith('/api/') || req.headers.has('Authorization')) return;
+
+  // Cache public scripts, styles, fonts, and images on first use. Subsequent
+  // visits can paint immediately from cache instead of waiting on each asset.
+  const isStaticAsset = /\\.(?:js|css|mjs|woff2?|ttf|otf|svg|png|jpe?g|webp|avif|gif)$/i.test(url.pathname);
+  if (!SAFE_CACHE_PATHS.has(url.pathname) && !isStaticAsset) return;
 
   event.respondWith(
-    fetch(req).then((response) => {
-      if (!mayCacheStaticResponse(response)) return response;
-      return caches.open(CACHE_NAME)
-        .then((cache) => cache.put(req, response.clone()))
-        .catch(() => {})
-        .then(() => response);
-    }).catch(() => caches.match(req))
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((response) => {
+        if (!mayCacheStaticResponse(response)) return response;
+        return caches.open(CACHE_NAME)
+          .then((cache) => cache.put(req, response.clone()))
+          .catch(() => {})
+          .then(() => response);
+      }).catch(() => caches.match(req));
+    })
   );
 });
