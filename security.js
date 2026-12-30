@@ -202,10 +202,19 @@
     // can wait on a websocket/long-poll fallback before returning a value,
     // which made login and protected-page restoration appear frozen.
     if (typeof user.getIdToken === 'function' && typeof fetch === 'function') {
+      let timeoutId = null;
       try {
-        return await fetchDatabaseJson(mappingPath, {}, user);
+        const restRead = fetchDatabaseJson(mappingPath, {}, user);
+        const timeout = new Promise((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error('Trusted mapping REST read timed out.')), 2500);
+          if (timeoutId && typeof timeoutId.unref === 'function') timeoutId.unref();
+        });
+        return await Promise.race([restRead, timeout]);
       } catch (_) {
-        // Preserve the SDK path as a compatibility fallback if REST is blocked.
+        // Preserve the SDK path as a compatibility fallback if REST is blocked
+        // or the network stalls. The failed REST request is read-only.
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
       }
     }
 
