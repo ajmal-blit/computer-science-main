@@ -23,7 +23,6 @@
   // redirect removal are verified and explicitly approved.
   const PENDING_PRODUCTION_HOST = 'gvc-cs.vercel.app';
   const PRODUCTION_HOSTS = new Set(['computer-science-main.vercel.app', 'csdept2026.vercel.app']);
-  const REST_FALLBACK_TIMEOUT_MS = 4000;
   let localEmulatorsConnected = false;
   let activeSession = null;
   let pendingSessionPromise = null;
@@ -198,26 +197,21 @@
   }
   async function readTrustedMapping(user, database) {
     const mappingPath = `authUsers/${user.uid}`;
-    if (cspPollBlocked && typeof user.getIdToken === 'function' && typeof fetch === 'function') {
-      try { return await fetchDatabaseJson(mappingPath, {}, user); }
-      catch (_) { /* Fall back to SDK call below if REST fetch fails unexpectedly. */ }
+
+    // Use a single authenticated HTTPS read first. The Realtime Database SDK
+    // can wait on a websocket/long-poll fallback before returning a value,
+    // which made login and protected-page restoration appear frozen.
+    if (typeof user.getIdToken === 'function' && typeof fetch === 'function') {
+      try {
+        return await fetchDatabaseJson(mappingPath, {}, user);
+      } catch (restError) {
+        // Preserve the SDK path as a compatibility fallback if REST is blocked.
+        if (cspPollBlocked) throw restError;
+      }
     }
-    const sdkPromise = database.ref(mappingPath).once('value').then((snap) => snap.val());
-    if (typeof user.getIdToken !== 'function' || typeof fetch !== 'function') {
-      return sdkPromise;
-    }
-    let timer = null;
-    try {
-      const timeoutPromise = new Promise((resolve, reject) => {
-        timer = setTimeout(() => {
-          fetchDatabaseJson(mappingPath, {}, user).then(resolve, reject);
-        }, REST_FALLBACK_TIMEOUT_MS);
-        if (timer && typeof timer.unref === 'function') timer.unref();
-      });
-      return await Promise.race([sdkPromise, timeoutPromise]);
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
+
+    const snapshot = await database.ref(mappingPath).once('value');
+    return snapshot.val();
   }
   async function getTrustedSession(user, database) {
     if (!user || !user.uid) return null;
