@@ -2298,3 +2298,338 @@ body {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* Lightweight skeleton loading states shared by every portal page. */
+@keyframes csSkeletonShimmer {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(110%); }
+}
+
+html.cs-skeleton-loading :is(
+  .home-discovery-card,
+  .home-platform-list article,
+  .home-steps-grid article,
+  .movement-card,
+  .barrel-card,
+  .manifesto-list article,
+  .stat-block-heavy,
+  .student-card,
+  .card,
+  .program-card,
+  .resource-card,
+  .event-card,
+  .event-info-grid,
+  .content-card,
+  .post-query-card,
+  .query-card,
+  .showcase-card,
+  .highlight-box,
+  .login-card,
+  .login-poster,
+  .profile-editor,
+  .student-id-card,
+  .wb-card,
+  .page-cover,
+  .insight-card,
+  .forum-card,
+  .faculty-card,
+  .download-card,
+  .public-community-panel,
+  .resource-section,
+  .resource-item,
+  .showcase-card,
+  .info-item,
+  .highlight-box,
+  .workbench-hero,
+  .workbench-tools,
+  .queries-section,
+  .profile-field,
+  .student-id-visual,
+  .admin-controls,
+  .card-shell,
+  .workbench-grid,
+  .table-wrap
+) {
+  position: relative !important;
+  overflow: hidden !important;
+  color: transparent !important;
+  background-color: #edf1f5 !important;
+  background-image: none !important;
+  border-color: #e3e9ef !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+}
+
+html.cs-skeleton-loading :is(
+  .home-discovery-card,
+  .home-platform-list article,
+  .home-steps-grid article,
+  .movement-card,
+  .barrel-card,
+  .manifesto-list article,
+  .stat-block-heavy,
+  .student-card,
+  .card,
+  .program-card,
+  .resource-card,
+  .event-card,
+  .event-info-grid,
+  .content-card,
+  .post-query-card,
+  .query-card,
+  .showcase-card,
+  .highlight-box,
+  .login-card,
+  .login-poster,
+  .profile-editor,
+  .student-id-card,
+  .wb-card,
+  .page-cover,
+  .insight-card,
+  .forum-card,
+  .faculty-card,
+  .download-card,
+  .public-community-panel,
+  .resource-section,
+  .resource-item,
+  .showcase-card,
+  .info-item,
+  .highlight-box,
+  .workbench-hero,
+  .workbench-tools,
+  .queries-section,
+  .profile-field,
+  .student-id-visual,
+  .admin-controls,
+  .card-shell,
+  .workbench-grid,
+  .table-wrap
+) > * {
+  visibility: hidden !important;
+}
+
+html.cs-skeleton-loading :is(
+  .home-discovery-card,
+  .home-platform-list article,
+  .home-steps-grid article,
+  .movement-card,
+  .barrel-card,
+  .manifesto-list article,
+  .stat-block-heavy,
+  .student-card,
+  .card,
+  .program-card,
+  .resource-card,
+  .event-card,
+  .event-info-grid,
+  .content-card,
+  .post-query-card,
+  .query-card,
+  .showcase-card,
+  .highlight-box,
+  .login-card,
+  .login-poster,
+  .profile-editor,
+  .student-id-card,
+  .wb-card,
+  .page-cover,
+  .insight-card,
+  .forum-card,
+  .faculty-card,
+  .download-card,
+  .public-community-panel,
+  .resource-section,
+  .resource-item,
+  .showcase-card,
+  .info-item,
+  .highlight-box,
+  .workbench-hero,
+  .workbench-tools,
+  .queries-section,
+  .profile-field,
+  .student-id-visual,
+  .admin-controls,
+  .card-shell,
+  .workbench-grid,
+  .table-wrap
+)::before {
+  content: "";
+  position: absolute;
+  inset: 1.2rem;
+  z-index: 2;
+  border-radius: 5px;
+  pointer-events: none;
+  background:
+    linear-gradient(#d9e2ea 0 0) 0 0 / 44% 12px no-repeat,
+    linear-gradient(#e0e7ed 0 0) 0 27px / 88% 9px no-repeat,
+    linear-gradient(#e0e7ed 0 0) 0 46px / 72% 9px no-repeat,
+    linear-gradient(#e0e7ed 0 0) 0 65px / 54% 9px no-repeat;
+}
+
+html.cs-skeleton-loading :is(
+  .home-discovery-card,
+  .home-platform-list article,
+  .home-steps-grid article,
+  .movement-card,
+  .barrel-card,
+  .manifesto-list article,
+  .stat-block-heavy,
+  .student-card,
+  .card,
+  .program-card,
+  .resource-card,
+  .event-card,
+  .event-info-grid,
+  .content-card,
+  .post-query-card,
+  .query-card,
+  .showcase-card,
+  .highlight-box,
+  .login-card,
+  .login-poster,
+  .profile-editor,
+  .student-id-card,
+  .wb-card,
+  .page-cover,
+  .insight-card,
+  .forum-card,
+  .faculty-card,
+  .download-card,
+  .public-community-panel,
+  .resource-section,
+  .resource-item,
+  .showcase-card,
+  .info-item,
+  .highlight-box,
+  .workbench-hero,
+  .workbench-tools,
+  .queries-section,
+  .profile-field,
+  .student-id-visual,
+  .admin-controls,
+  .card-shell,
+  .workbench-grid,
+  .table-wrap
+)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 25%, rgba(255,255,255,.72) 48%, transparent 70%);
+  transform: translateX(-110%);
+  animation: csSkeletonShimmer 1.15s ease-in-out infinite;
+}
+
+/* Protected pages keep private content hidden until Firebase confirms the session.
+   This neutral page-shaped skeleton replaces the previous blank-screen wait. */
+html.auth-pending::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  pointer-events: none;
+  background-color: #f8fafc;
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(#d9e2ea 0 0),
+    linear-gradient(#d9e2ea 0 0),
+    linear-gradient(#e1e8ef 0 0),
+    linear-gradient(#e1e8ef 0 0),
+    linear-gradient(#e1e8ef 0 0),
+    linear-gradient(#e1e8ef 0 0),
+    linear-gradient(#e7edf2 0 0),
+    linear-gradient(#e7edf2 0 0),
+    linear-gradient(#e7edf2 0 0);
+  background-size:
+    clamp(150px, 20vw, 225px) 34px,
+    88px 30px,
+    min(48vw, 520px) 26px,
+    min(60vw, 650px) 12px,
+    min(42vw, 440px) 12px,
+    26% 150px,
+    26% 12px,
+    20% 12px,
+    23% 12px;
+  background-position:
+    5vw 22px,
+    calc(100% - 5vw - 88px) 24px,
+    7vw 150px,
+    7vw 190px,
+    7vw 213px,
+    7vw 270px,
+    7vw 442px,
+    7vw 465px,
+    7vw 488px;
+  border-bottom: 1px solid #e5ebf0;
+}
+
+html.auth-pending::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 99991;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 28%, rgba(255,255,255,.72) 49%, transparent 70%);
+  transform: translateX(-110%);
+  animation: csSkeletonShimmer 1.25s ease-in-out infinite;
+}
+
+@media (max-width: 680px) {
+  html.auth-pending::before {
+    background-size:
+      155px 30px,
+      72px 28px,
+      68vw 22px,
+      82vw 10px,
+      58vw 10px,
+      86% 118px,
+      62% 10px,
+      48% 10px,
+      54% 10px;
+    background-position:
+      1rem 18px,
+      calc(100% - 1rem - 72px) 18px,
+      1rem 112px,
+      1rem 148px,
+      1rem 168px,
+      1rem 214px,
+      1rem 350px,
+      1rem 370px,
+      1rem 390px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.cs-skeleton-loading :is(* )::after,
+  html.auth-pending::after {
+    animation: none !important;
+    transform: none !important;
+    opacity: .45;
+  }
+}
+
+
+/* Keep long off-screen collections cheap to layout and paint. */
+@supports (content-visibility: auto) {
+  .manifesto-list article,
+  .home-discovery-card,
+  .home-steps-grid article,
+  .barrel-card,
+  .resource-item,
+  .info-item,
+  .showcase-card,
+  .highlight-box,
+  .wb-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.cs-skeleton-loading :is(.home-discovery-card,.resource-section,.resource-item,.showcase-card,.info-item,.highlight-box,.workbench-hero,.workbench-tools,.queries-section,.profile-field,.student-id-visual,.admin-controls,.card-shell,.workbench-grid,.table-wrap)::after {
+    animation: none !important;
+    transform: none !important;
+  }
+}

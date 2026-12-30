@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="cs-skeleton-loading">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -9,9 +9,13 @@
 <meta name="theme-color" content="#0F3B2E">
 <link rel="icon" type="image/png" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<!-- Heavy Brutalist Fonts for Login -->
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;700;900&display=swap" rel="stylesheet"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link href="style.css" rel="stylesheet"/>
+<link rel="stylesheet" href="phase4.css">
+<link rel="stylesheet" href="phase6.css">
+<script defer src="skeleton-loader.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
@@ -23,9 +27,14 @@
         <span>COMPUTER SCIENCE DEPT.</span>
     </div>
 
-    <header class="login-masthead">
-        <a href="index.html" class="login-brand" aria-label="Computer Science Department home"><img src="assets/logo-lockup.png" alt="Computer Science Department, Grace Valley College" style="display:block;width:210px;max-height:74px;object-fit:contain;"></a>
-        <a href="index.html" class="login-home">Return Home</a>
+    <header class="masthead login-masthead">
+        <a href="index.html" class="brand brand-text-lockup" aria-label="Grace Valley College Computer Science Department">
+            <span>COMPUTER SCIENCE</span>
+            <small>Grace Valley College · Maravattam</small>
+        </a>
+        <div class="nav-actions">
+            <a href="index.html" class="login-home">Return Home</a>
+        </div>
     </header>
     
     <main class="login-stage">

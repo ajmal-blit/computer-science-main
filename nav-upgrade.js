@@ -2,19 +2,9 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const header = document.querySelector('.masthead');
   const nav = header?.querySelector('.site-nav');
+  // Render the header without waiting for Firebase or a database round-trip.
   let session = null;
-
-  try {
-    if (window.CSAuth) {
-      session = await window.CSAuth.getSessionAsync();
-      if (!session && typeof window.CSAuth.getSession === 'function') {
-        session = window.CSAuth.getSession();
-      }
-    }
-  } catch (error) {
-    console.warn('Session could not be restored for navigation:', error);
-    try { session = window.CSAuth?.getSession?.() || null; } catch (_) {}
-  }
+  try { session = window.CSAuth?.getSession?.() || null; } catch (_) {}
 
   document.documentElement.classList.add('auth-ready');
   document.documentElement.dataset.authState = session ? 'signed-in' : 'signed-out';
@@ -26,7 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!header || !nav) return;
 
   const current = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const admin = String(session?.role || '').toLowerCase() === 'admin';
+  let admin = String(session?.role || '').toLowerCase() === 'admin';
   const makeLink = (label, href, options = {}) => {
     const link = document.createElement('a');
     link.textContent = label;
@@ -92,21 +82,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     ['Discussion Forum', 'forum.html'],
     ['Department Memories', 'hope.html']
   ];
-  if (session) portalItems.push(['My Card', 'my-card.html']);
-  if (admin) portalItems.push(['Manage Student Cards', 'my-card.html?manage=1']);
-  nav.appendChild(makeMenu('Portals', 'portalMenu', portalItems));
+  const portalMenu = makeMenu('Portals', 'portalMenu', portalItems);
+  const portalList = portalMenu.querySelector('.nav-dropdown-menu');
+  nav.appendChild(portalMenu);
   nav.appendChild(makeLink('App', 'download.html', { active: current === 'download.html' }));
   nav.appendChild(makeLink('Timetable', 'https://time-table-cs.vercel.app/', { external: true }));
 
   const loginButton = header.querySelector('.login-pill, .logout-btn');
-  if (loginButton) {
-    loginButton.textContent = session ? 'Log out' : 'Student Login';
-    loginButton.setAttribute('aria-label', session ? 'Log out of student portal' : 'Open student login');
-    loginButton.onclick = () => {
-      if (session) window.CSAuth?.logout?.(true);
-      else location.href = 'login.html';
-    };
-  }
+  const applySession = nextSession => {
+    session = nextSession || null;
+    admin = String(session?.role || '').toLowerCase() === 'admin';
+    document.documentElement.dataset.authState = session ? 'signed-in' : 'signed-out';
+    document.querySelectorAll('.portal-entry-link').forEach(link => {
+      link.hidden = Boolean(session);
+      link.setAttribute('aria-hidden', String(Boolean(session)));
+    });
+
+    if (session && portalList && !portalList.querySelector('a[href="my-card.html"]')) {
+      portalList.appendChild(makeLink('My Card', 'my-card.html'));
+    }
+    if (admin && portalList && !portalList.querySelector('a[href="my-card.html?manage=1"]')) {
+      portalList.appendChild(makeLink('Manage Student Cards', 'my-card.html?manage=1'));
+    }
+    if (loginButton) {
+      loginButton.textContent = session ? 'Log out' : 'Student Login';
+      loginButton.setAttribute('aria-label', session ? 'Log out of student portal' : 'Open student login');
+      loginButton.onclick = () => {
+        if (session) window.CSAuth?.logout?.(true);
+        else location.href = 'login.html';
+      };
+    }
+  };
+  applySession(session);
 
   const menuButton = header.querySelector('.menu-toggle');
   const supportsMouseHover = typeof window.matchMedia === 'function' &&
@@ -272,4 +279,43 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
   });
+
+  async function loadAuthScript(src) {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Unable to load authentication runtime.'));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function restoreSessionInBackground() {
+    try {
+      if (!window.CSAuth) {
+        await loadAuthScript('https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js');
+        await loadAuthScript('https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js');
+        await loadAuthScript('https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js');
+        await loadAuthScript('security.js');
+      }
+      const restored = await window.CSAuth.getSessionAsync();
+      applySession(restored);
+      if (typeof window.dispatchEvent === 'function' && typeof window.CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('cs:session-restored', { detail: { session: restored } }));
+      }
+    } catch (error) {
+      console.warn('Session could not be restored for navigation:', error);
+      applySession(window.CSAuth?.getSession?.() || null);
+    }
+  }
+
+  const beginSessionRestore = () => { void restoreSessionInBackground(); };
+  if (window.CSAuth) {
+    await restoreSessionInBackground();
+  } else if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(beginSessionRestore, { timeout: 2200 });
+  } else {
+    window.setTimeout(beginSessionRestore, 900);
+  }
 });

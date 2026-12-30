@@ -23,7 +23,6 @@
   // redirect removal are verified and explicitly approved.
   const PENDING_PRODUCTION_HOST = 'gvc-cs.vercel.app';
   const PRODUCTION_HOSTS = new Set(['computer-science-main.vercel.app', 'csdept2026.vercel.app']);
-  const REST_FALLBACK_TIMEOUT_MS = 4000;
   let localEmulatorsConnected = false;
   let activeSession = null;
   let pendingSessionPromise = null;
@@ -198,25 +197,39 @@
   }
   async function readTrustedMapping(user, database) {
     const mappingPath = `authUsers/${user.uid}`;
-    if (cspPollBlocked && typeof user.getIdToken === 'function' && typeof fetch === 'function') {
-      try { return await fetchDatabaseJson(mappingPath, {}, user); }
-      catch (_) { /* Fall back to SDK call below if REST fetch fails unexpectedly. */ }
+
+    // Use a single authenticated HTTPS read first. The Realtime Database SDK
+    // can wait on a websocket/long-poll fallback before returning a value,
+    // which made login and protected-page restoration appear frozen.
+    if (typeof user.getIdToken === 'function' && typeof fetch === 'function') {
+      let timeoutId = null;
+      try {
+        const restRead = fetchDatabaseJson(mappingPath, {}, user);
+        const timeout = new Promise((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error('Trusted mapping REST read timed out.')), 2500);
+          if (timeoutId && typeof timeoutId.unref === 'function') timeoutId.unref();
+        });
+        return await Promise.race([restRead, timeout]);
+      } catch (restError) {
+        // If the SDK has already fallen back to blocked long-polling, do not
+        // start another request that can leave auth-pending stuck indefinitely.
+        if (cspPollBlocked) throw restError;
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
     }
-    const sdkPromise = database.ref(mappingPath).once('value').then((snap) => snap.val());
-    if (typeof user.getIdToken !== 'function' || typeof fetch !== 'function') {
-      return sdkPromise;
-    }
-    let timer = null;
+
+    let sdkTimer = null;
     try {
-      const timeoutPromise = new Promise((resolve, reject) => {
-        timer = setTimeout(() => {
-          fetchDatabaseJson(mappingPath, {}, user).then(resolve, reject);
-        }, REST_FALLBACK_TIMEOUT_MS);
-        if (timer && typeof timer.unref === 'function') timer.unref();
+      const sdkRead = database.ref(mappingPath).once('value');
+      const timeout = new Promise((_, reject) => {
+        sdkTimer = setTimeout(() => reject(new Error('Trusted mapping SDK read timed out.')), 2500);
+        if (sdkTimer && typeof sdkTimer.unref === 'function') sdkTimer.unref();
       });
-      return await Promise.race([sdkPromise, timeoutPromise]);
+      const snapshot = await Promise.race([sdkRead, timeout]);
+      return snapshot.val();
     } finally {
-      if (timer) clearTimeout(timer);
+      if (sdkTimer) clearTimeout(sdkTimer);
     }
   }
   async function getTrustedSession(user, database) {

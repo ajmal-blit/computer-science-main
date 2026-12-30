@@ -11,6 +11,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const MAX_FAILS = 5;
   const LOCK_MS = 5 * 60 * 1000;
 
+  // Warm the serverless auth route while the user reads the form. This avoids
+  // making the first click pay the entire cold-start cost when the route sleeps.
+  const warmAuthService = () => {
+    fetch('/api/health', {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'omit',
+      headers: { Accept: 'application/json' }
+    }).catch(() => {});
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(warmAuthService, { timeout: 1400 });
+  } else {
+    window.setTimeout(warmAuthService, 700);
+  }
+
   togglePassBtn?.addEventListener('click', () => {
     if (!passInput) return;
     const showing = passInput.type === 'text';
