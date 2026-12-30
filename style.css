@@ -2335,7 +2335,21 @@ html.cs-skeleton-loading :is(
   .forum-card,
   .faculty-card,
   .download-card,
-  .public-community-panel
+  .public-community-panel,
+  .resource-section,
+  .resource-item,
+  .showcase-card,
+  .info-item,
+  .highlight-box,
+  .workbench-hero,
+  .workbench-tools,
+  .queries-section,
+  .profile-field,
+  .student-id-visual,
+  .admin-controls,
+  .card-shell,
+  .workbench-grid,
+  .table-wrap
 ) {
   position: relative !important;
   overflow: hidden !important;
@@ -2376,7 +2390,21 @@ html.cs-skeleton-loading :is(
   .forum-card,
   .faculty-card,
   .download-card,
-  .public-community-panel
+  .public-community-panel,
+  .resource-section,
+  .resource-item,
+  .showcase-card,
+  .info-item,
+  .highlight-box,
+  .workbench-hero,
+  .workbench-tools,
+  .queries-section,
+  .profile-field,
+  .student-id-visual,
+  .admin-controls,
+  .card-shell,
+  .workbench-grid,
+  .table-wrap
 ) > * {
   visibility: hidden !important;
 }
@@ -2410,7 +2438,21 @@ html.cs-skeleton-loading :is(
   .forum-card,
   .faculty-card,
   .download-card,
-  .public-community-panel
+  .public-community-panel,
+  .resource-section,
+  .resource-item,
+  .showcase-card,
+  .info-item,
+  .highlight-box,
+  .workbench-hero,
+  .workbench-tools,
+  .queries-section,
+  .profile-field,
+  .student-id-visual,
+  .admin-controls,
+  .card-shell,
+  .workbench-grid,
+  .table-wrap
 )::before {
   content: "";
   position: absolute;
@@ -2454,7 +2496,21 @@ html.cs-skeleton-loading :is(
   .forum-card,
   .faculty-card,
   .download-card,
-  .public-community-panel
+  .public-community-panel,
+  .resource-section,
+  .resource-item,
+  .showcase-card,
+  .info-item,
+  .highlight-box,
+  .workbench-hero,
+  .workbench-tools,
+  .queries-section,
+  .profile-field,
+  .student-id-visual,
+  .admin-controls,
+  .card-shell,
+  .workbench-grid,
+  .table-wrap
 )::after {
   content: "";
   position: absolute;
@@ -2551,5 +2607,29 @@ html.auth-pending::after {
     animation: none !important;
     transform: none !important;
     opacity: .45;
+  }
+}
+
+
+/* Keep long off-screen collections cheap to layout and paint. */
+@supports (content-visibility: auto) {
+  .manifesto-list article,
+  .home-discovery-card,
+  .home-steps-grid article,
+  .barrel-card,
+  .resource-item,
+  .info-item,
+  .showcase-card,
+  .highlight-box,
+  .wb-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.cs-skeleton-loading :is(.home-discovery-card,.resource-section,.resource-item,.showcase-card,.info-item,.highlight-box,.workbench-hero,.workbench-tools,.queries-section,.profile-field,.student-id-visual,.admin-controls,.card-shell,.workbench-grid,.table-wrap)::after {
+    animation: none !important;
+    transform: none !important;
   }
 }
